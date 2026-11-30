@@ -67,7 +67,7 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
   assert.match(store, /^id:\s*sdd-credit-calculator-product-meta$/m);
   assert.match(store, /remote:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git/);
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
-  assert.match(lock, /commit:\s*bf47b89d785a6f93a66702a50e7c4671fd438779/u);
+  assert.match(lock, /commit:\s*1b3fd5f8b47e6b57591b55741f9c929d49976d68/u);
 });
 
 test("Store setup uses the official CLI without a custom wrapper", async () => {
@@ -134,8 +134,10 @@ test("Store-aware OpenSpec workflows live in the universal .agents/skills tree",
   for (const skill of ["openspec-propose", "openspec-apply-change", "openspec-archive-change"]) {
     const content = await readFile(resolve(root, ".agents", "skills", skill, "SKILL.md"), "utf8");
     assert.match(content, /Store selection:/);
-    assert.match(content, /generatedBy:\s*"1\.14\.\d+"/);
+    assert.doesNotMatch(content, /generatedBy:/, `${skill}: OpenSpec 2.x skills carry no generatedBy`);
   }
+  assert.equal(existsSync(resolve(root, ".agents", "skills", "openspec", "SKILL.md")), true, "OpenSpec 2.2 router skill must be present");
+  assert.equal(existsSync(resolve(root, ".kilo", "command")), false, "/opsx commands were removed in OpenSpec 2.0");
   assert.equal(existsSync(resolve(root, ".opencode")), false, ".opencode must stay retired");
 });
 
