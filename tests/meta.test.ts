@@ -67,7 +67,7 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
   assert.match(store, /^id:\s*sdd-credit-calculator-product-meta$/m);
   assert.match(store, /remote:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git/);
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
-  assert.match(lock, /commit:\s*bf47b89d785a6f93a66702a50e7c4671fd438779/u);
+  assert.match(lock, /commit:\s*22a396d74e8f65c8faa1ffaf9902cf0ab4e39134/u);
 });
 
 test("Store setup uses the official CLI without a custom wrapper", async () => {
