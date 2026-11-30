@@ -2,5 +2,5 @@ version: 1
 services:
   credit-calculator:
     repository: https://github.com/apolenkov/ai-pdlc-learning-stage-4-code.git
-    commit: bf47b89d785a6f93a66702a50e7c4671fd438779
+    commit: 1b3fd5f8b47e6b57591b55741f9c929d49976d68
     workspace: .workspace/services/credit-calculator
