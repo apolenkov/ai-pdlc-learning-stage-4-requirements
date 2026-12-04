@@ -42,8 +42,8 @@ test("self-study learner builds a personal base from the published example and u
     readFile(resolve(root, "AGENTS.md"), "utf8"),
     readFile(resolve(root, ".agents/skills/setup-analysis-workspace/SKILL.md"), "utf8"),
   ]);
-  const sourceCheck = /git ls-remote https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git refs\/heads\/course\/example\/stage-4-import-base/u;
-  assert.match(readme, /git fetch origin course\/example\/stage-4-import-base\n\s*git rev-parse FETCH_HEAD/u);
+  const sourceCheck = /git ls-remote https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git refs\/heads\/course\/example\/stage-4-import-base-openspec-230/u;
+  assert.match(readme, /git fetch origin course\/example\/stage-4-import-base-openspec-230\n\s*git rev-parse FETCH_HEAD/u);
   assert.match(readme, /git switch -c course\/your_login\/stage-4-import-base FETCH_HEAD\n\s*git push -u origin course\/your_login\/stage-4-import-base/u);
   assert.match(readme, /Сверьте SHA с исходным репозиторием курса, а не со своим fork/u);
   assert.match(readme, sourceCheck);
@@ -55,9 +55,9 @@ test("self-study learner builds a personal base from the published example and u
   for (const content of [agents, skill]) {
     assert.match(content, /Без организатора данные организатора не треб(?:овать|уйте)/u);
     assert.match(content, /«Самостоятельно, без организатора»/u);
-    assert.match(content, /course\/example\/stage-4-import-base/u);
+    assert.match(content, /course\/example\/stage-4-import-base-openspec-230/u);
   }
-  assert.match(agents, /`IMPORT_BASE_SHA` — SHA `course\/example\/stage-4-import-base` в исходном репозитории курса по `git ls-remote`, не в fork/u);
+  assert.match(agents, /`IMPORT_BASE_SHA` — SHA `course\/example\/stage-4-import-base-openspec-230` в исходном репозитории курса по `git ls-remote`, не в fork/u);
   assert.match(skill, sourceCheck);
   assert.match(skill, /Расхождение или пустой вывод — STOP/u);
   assert.match(agents, /1\. Получить у организатора `<META_REPOSITORY_URL>`, `IMPORT_BASE_BRANCH`, `IMPORT_BASE_SHA`, `PLANNING_SHA`, `SERVICE_SHA` и `REVIEW_REFERENCE`/u);

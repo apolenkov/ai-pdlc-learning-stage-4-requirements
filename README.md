@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Шаг курса | [Шаг 4. Команда продукта](https://apolenkov.github.io/ai-pdlc-learning/guides/s4-team.html) и [шаг 5. Контекст продукта](https://apolenkov.github.io/ai-pdlc-learning/guides/s4-product.html) |
-| Вход | учебная база — ветка `course/<LOGIN>/stage-4-import-base`, которую готовит организатор; без организатора — опубликованная `course/example/stage-4-import-base` из этого репозитория: вы получаете её из своего fork, сверяете SHA с исходным репозиторием курса и сами создаёте из неё личную базу `course/your_login/stage-4-import-base` |
+| Вход | учебная база — ветка `course/<LOGIN>/stage-4-import-base`, которую готовит организатор; без организатора — опубликованная `course/example/stage-4-import-base-openspec-230` из этого репозитория: вы получаете её из своего fork, сверяете SHA с исходным репозиторием курса и сами создаёте из неё личную базу `course/your_login/stage-4-import-base` |
 | Действие | в личной ветке от базы аналитик готовит Change в `openspec/`, сверяясь с read-only снимками в `.workspace/` |
 | Результат | PR с Change в своём fork метарепозитория, одобренный владельцем продукта; архитектор приглашён через @, потому что изменение затрагивает интеграцию с системой банка |
 
@@ -50,11 +50,11 @@ Planning SHA и service SHA фиксируют независимые роли: 
 
 Шаги 4–5 продолжают обязательный шаг 3 «Изменение в OpenSpec». Организатор готовит и публикует персональную ветку `course/<LOGIN>/stage-4-import-base` из полного SHA согласованного planning source. В неё входят все фактически активные Changes источника и весь `openspec/specs/`; предметная main spec может отсутствовать. Если ученик прошёл шаг 3, его активный Change также входит в source и импортируется без специального имени или фиксированного количества.
 
-Если вы начинаете сразу с шагов 4–5, есть два варианта. С организатором он передаёт вам личную базу. Без организатора вы сами берёте опубликованную example import-base (`course/example/stage-4-import-base`) и создаёте из неё личную базу в своём fork (раздел 1). Это пример, а не ваша вымышленная история шагов 1–3. Не используйте неподготовленную `main` метарепозитория как эквивалент personal import-base.
+Если вы начинаете сразу с шагов 4–5, есть два варианта. С организатором он передаёт вам личную базу. Без организатора вы сами берёте опубликованную example import-base (`course/example/stage-4-import-base-openspec-230`) и создаёте из неё личную базу в своём fork (раздел 1). Это пример, а не ваша вымышленная история шагов 1–3. Не используйте неподготовленную `main` метарепозитория как эквивалент personal import-base.
 
 Эта `main` — шаблон и источник для подготовки, а не учебный вход: маршрут
 начинается с подготовленной import-base, выданной организатором или опубликованной
-как `course/example/stage-4-import-base`. Основной
+как `course/example/stage-4-import-base-openspec-230`. Основной
 интерфейс маршрута — VS Code с агентом Kilo; навыки OpenSpec лежат в
 универсальном `.agents/skills` и читаются Kilo автоматически. Для работы
 на шагах 4–5 нужен агент с доступом к утверждённой модели: модель помогает пройти
@@ -80,7 +80,7 @@ Planning SHA и service SHA фиксируют независимые роли: 
 
 ### Самостоятельно, без организатора
 
-Готовой личной базы у вас нет: её создаёте вы сами из опубликованного примера `course/example/stage-4-import-base`. Пример — единственная допустимая стартовая точка; `main` и ветки без проверки SHA не используйте. Договор подготовки из шести значений, который с организатором передаёт он, вы собираете сами в шагах 4–7.
+Готовой личной базы у вас нет: её создаёте вы сами из опубликованного примера `course/example/stage-4-import-base-openspec-230`. Пример — единственная допустимая стартовая точка; `main` и ветки без проверки SHA не используйте. Договор подготовки из шести значений, который с организатором передаёт он, вы собираете сами в шагах 4–7.
 
 1. Создайте fork. В GitHub нажмите **Fork** и снимите флажок **Copy the main branch only**; в GitLab — **New project → Import project → Repository by URL** (импорт по адресу копирует все ветки). В терминале fork не создаётся: этот шаг делается только в интерфейсе. Увидите свою копию репозитория; адрес на странице копии — адрес вашего fork.
 2. Скопируйте адрес своего fork кнопкой **Code** (GitHub) или **Code → Clone with HTTPS** (GitLab) и клонируйте его. Адрес — ваш fork или проект в GitLab, не репозиторий организации `apolenkov`:
@@ -95,7 +95,7 @@ Planning SHA и service SHA фиксируют независимые роли: 
 3. Получите опубликованный пример и покажите его полный SHA:
 
    ```bash
-   git fetch origin course/example/stage-4-import-base
+   git fetch origin course/example/stage-4-import-base-openspec-230
    git rev-parse FETCH_HEAD
    ```
 
@@ -103,10 +103,10 @@ Planning SHA и service SHA фиксируют независимые роли: 
 4. Сверьте SHA с исходным репозиторием курса, а не со своим fork: копия ветки в fork могла устареть.
 
    ```bash
-   git ls-remote https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base
+   git ls-remote https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base-openspec-230
    ```
 
-   Первая колонка вывода — SHA опубликованного примера. Сравните его с выводом `git rev-parse FETCH_HEAD` из шага 3. Совпал — это ваш `IMPORT_BASE_SHA`. Не совпал — копия в fork устарела: получите ветку прямо из исходного репозитория (`git fetch https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base`) и повторите сверку с новым `FETCH_HEAD`. Вывод `ls-remote` пустой — пример в исходном репозитории не опубликован: остановитесь, базу не создавайте и сообщите автору курса адрес fork.
+   Первая колонка вывода — SHA опубликованного примера. Сравните его с выводом `git rev-parse FETCH_HEAD` из шага 3. Совпал — это ваш `IMPORT_BASE_SHA`. Не совпал — копия в fork устарела: получите ветку прямо из исходного репозитория (`git fetch https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base-openspec-230`) и повторите сверку с новым `FETCH_HEAD`. Вывод `ls-remote` пустой — пример в исходном репозитории не опубликован: остановитесь, базу не создавайте и сообщите автору курса адрес fork.
 5. Создайте из него личную базу и опубликуйте её в своём fork:
 
    ```bash
