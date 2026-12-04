@@ -27,9 +27,9 @@ requirements и пункт 2, затем остановитесь. Skill не р
 Без организатора данные организатора не требуйте: ученик собирает договор по
 README, подраздел «Самостоятельно, без организатора». Base-ветка — личная
 `course/<LOGIN>/stage-4-import-base` в fork, HEAD равен `IMPORT_BASE_SHA`.
-`IMPORT_BASE_SHA` сверьте с `course/example/stage-4-import-base` исходного
+`IMPORT_BASE_SHA` сверьте с `course/example/stage-4-import-base-openspec-230` исходного
 репозитория курса, не fork:
-`git ls-remote https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base`.
+`git ls-remote https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base-openspec-230`.
 Расхождение или пустой вывод — STOP. `PLANNING_SHA`, `SERVICE_SHA` и
 `REVIEW_REFERENCE` в этом маршруте берутся из manifest, `services.lock.yaml` и
 `docs/course/stage-3-transfer.md` проверенной базы.
