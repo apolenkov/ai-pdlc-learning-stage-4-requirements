@@ -12,7 +12,7 @@
 - Active Change source/target: `openspec/changes/add-payment-summary/` — 5 файлов, 3 требования, 10 сценариев, 9 задач `- [ ]`
 - Active Change source/target: `openspec/changes/add-reset-and-years-term/` — 6 файлов, 7 требований, 23 сценария, 12 задач `- [ ]`
 - Service source repository: `https://github.com/apolenkov/ai-pdlc-learning-stage-4-code.git`
-- Initial service context SHA at import: `1b3fd5f8b47e6b57591b55741f9c929d49976d68`. See `services.lock.yaml` for the service SHA issued with this branch.
+- Service context SHA in `services.lock.yaml`: `69a6f7ac94cfc84ed04eac8072e5bf4cff2fc8e2`
 
 Повторите строку `Active Change source/target` для каждого имени из `planning-provenance.json#imports.activeChanges`. SHA планирования и service SHA описывают независимые роли. Repository и SHA могут совпасть, но service pin нельзя выводить из planning provenance без отдельной проверки.
 
