@@ -4,6 +4,8 @@
 
 Метарепозиторий продукта с OpenSpec Store: аналитик в личном fork готовит Change по запросу лимита суммы кредита. Это шаги 4–5 маршрута курса, после шага 3 «Изменение в OpenSpec»; реализация кода сюда не входит.
 
+![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
+
 | | |
 | --- | --- |
 | Шаг курса | [Шаг 4. Команда продукта](https://apolenkov.github.io/ai-pdlc-learning/guides/s4-team.html) и [шаг 5. Контекст продукта](https://apolenkov.github.io/ai-pdlc-learning/guides/s4-product.html) |
