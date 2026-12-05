@@ -1,10 +1,12 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { readLock } from "./config.js";
+import { byCodePoint } from "./order.js";
+import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
@@ -18,7 +20,7 @@ const planningWorkspace = ".workspace/planning/stage-3" as const;
 type TreeFile = Readonly<{ path: string; blob: string }>;
 
 function compareTreeFiles(left: TreeFile, right: TreeFile): number {
-  return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
+  return byCodePoint(left.path, right.path);
 }
 
 export type StageCourseImportOptions = Readonly<{
@@ -78,14 +80,7 @@ async function resolveBeforeCreating(path: string): Promise<string> {
 }
 
 function assertSafeHttpsRepository(repository: string): void {
-  let parsed: URL;
-  try {
-    parsed = new URL(repository);
-  } catch {
-    throw new Error("planning source origin must be a credential-free HTTPS URL");
-  }
-  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password
-    || parsed.search || parsed.hash || /\s/u.test(repository)) {
+  if (!isCredentialFreeHttpsUrl(repository)) {
     throw new Error("planning source origin must be a credential-free HTTPS URL");
   }
 }
