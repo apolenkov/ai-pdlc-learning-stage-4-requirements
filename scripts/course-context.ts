@@ -4,7 +4,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ServiceLock } from "./config.js";
-import { byCodePoint } from "./order.js";
+import { byCodeUnit } from "./order.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import { assertPinnedWorkspace } from "./workspace.js";
 
@@ -34,7 +34,7 @@ export type PlanningProvenance = Readonly<{
 type SourceTreeFile = Readonly<{ path: string; blob: string }>;
 
 function compareSourceTreeFiles(left: SourceTreeFile, right: SourceTreeFile): number {
-  return byCodePoint(left.path, right.path);
+  return byCodeUnit(left.path, right.path);
 }
 
 const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
@@ -212,7 +212,7 @@ async function walkFiles(projectRoot: string, rootPath: string): Promise<string[
     const entries = await readdir(resolve(projectRoot, relativeDirectory), { withFileTypes: true }).catch(() => {
       throw new Error(`prepared course context is missing ${relativeDirectory}; ask the organizer to complete the personal import base`);
     });
-    for (const entry of entries.sort((left, right) => byCodePoint(left.name, right.name))) {
+    for (const entry of entries.sort((left, right) => byCodeUnit(left.name, right.name))) {
       const relativePath = `${relativeDirectory}/${entry.name}`;
       if (entry.isDirectory()) await visit(relativePath);
       else if (entry.isFile()) files.push(relativePath);

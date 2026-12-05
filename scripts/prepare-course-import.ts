@@ -2,10 +2,10 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { readLock } from "./config.js";
-import { byCodePoint } from "./order.js";
+import { isEntryPoint } from "./entry.js";
+import { byCodeUnit } from "./order.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import {
   assertPreparedCourseContext,
@@ -20,7 +20,7 @@ const planningWorkspace = ".workspace/planning/stage-3" as const;
 type TreeFile = Readonly<{ path: string; blob: string }>;
 
 function compareTreeFiles(left: TreeFile, right: TreeFile): number {
-  return byCodePoint(left.path, right.path);
+  return byCodeUnit(left.path, right.path);
 }
 
 export type StageCourseImportOptions = Readonly<{
@@ -245,8 +245,7 @@ async function main(): Promise<void> {
   ].join("\n"));
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   try {
     await main();
   } catch (error) {

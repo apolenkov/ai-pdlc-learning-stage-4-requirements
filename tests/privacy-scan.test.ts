@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
+import { promisify } from "node:util";
+import { root } from "../scripts/config.js";
 import { scanRepository } from "../scripts/privacy-scan.js";
+
+const run = promisify(execFile);
 
 // Secret-shaped samples are assembled at runtime, so this file itself passes the scan.
 const pemHeader = (kind: string) => ["-----BEGIN", kind, "PRIVATE", "KEY-----"].filter(Boolean).join(" ");
@@ -56,4 +61,17 @@ test("privacy scan forbids key and environment files by name", async () => {
     "certs/server.pem": "placeholder\n",
   });
   assert.deepEqual(findings, ["forbidden file: .env.local", "forbidden file: certs/server.pem", "forbidden file: deploy/id_ed25519"]);
+});
+
+test("privacy scan still runs when started through a symlinked path", async () => {
+  const links = await mkdtemp(resolve(tmpdir(), "privacy-link-"));
+  const scripts = resolve(links, "scripts");
+  try {
+    await symlink(resolve(root, "scripts"), scripts, "dir");
+    const { stdout } = await run(process.execPath, ["--import", "tsx", resolve(scripts, "privacy-scan.ts")], { cwd: root });
+    assert.match(stdout, /privacy:scan: PASS/u);
+  } finally {
+    await unlink(scripts).catch(() => undefined);
+    await rm(links, { recursive: true, force: true });
+  }
 });

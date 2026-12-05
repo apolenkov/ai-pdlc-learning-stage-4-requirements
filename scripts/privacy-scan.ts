@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { root } from "./config.js";
+import { isEntryPoint } from "./entry.js";
 
 const ignoredDirectories = new Set([".git", ".workspace", "dist", "node_modules"]);
 const forbiddenFiles = [/(^|\/)\.env($|\.)/u, /(^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/u, /\.(?:key|pem|p12|pfx)$/u];
@@ -54,7 +54,6 @@ async function main(): Promise<void> {
   console.log("privacy:scan: PASS — no credential patterns, private keys, corporate addresses or forbidden local files found");
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   await main();
 }

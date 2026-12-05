@@ -1,9 +1,9 @@
 import { execFile } from "node:child_process";
 import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
 import { readLock, root } from "./config.js";
+import { isEntryPoint } from "./entry.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
@@ -146,7 +146,6 @@ async function main(): Promise<void> {
   }
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   await main();
 }
