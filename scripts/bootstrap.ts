@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { access, mkdir, realpath, rename, rm } from "node:fs/promises";
+import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -88,7 +88,7 @@ async function preparePinnedWorkspace(
   }
 
   await mkdir(dirname(destination), { recursive: true });
-  const temporary = resolve(dirname(destination), `.${basename(destination)}.setup-${process.pid}`);
+  const temporary = await mkdtemp(resolve(dirname(destination), `.${basename(destination)}.setup-`));
   try {
     await command("git", ["clone", "--filter=blob:none", "--no-checkout", source.repository, temporary], projectRoot, environment);
     await command("git", ["-C", temporary, "fetch", "--depth", "1", "origin", source.commit], projectRoot, environment);
