@@ -1,11 +1,10 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { readLock } from "./config.js";
 import { isEntryPoint } from "./entry.js";
-import { byCodeUnit } from "./order.js";
+import { activeChangeNames, gitBlob, planningTreeFiles, sha256, type PlanningTreeFile } from "./planning-tree.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import {
   assertPreparedCourseContext,
@@ -16,12 +15,6 @@ import {
 const run = promisify(execFile);
 const mainSpecsRoot = "openspec/specs" as const;
 const planningWorkspace = ".workspace/planning/stage-3" as const;
-
-type TreeFile = Readonly<{ path: string; blob: string }>;
-
-function compareTreeFiles(left: TreeFile, right: TreeFile): number {
-  return byCodeUnit(left.path, right.path);
-}
 
 export type StageCourseImportOptions = Readonly<{
   source: string;
@@ -38,19 +31,10 @@ export type StageCourseImportResult = Readonly<{
 }>;
 
 const exists = async (path: string): Promise<boolean> => lstat(path).then(() => true).catch(() => false);
-const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
 
 async function gitText(repository: string, args: string[]): Promise<string> {
   const { stdout } = await run("git", ["-C", repository, ...args], { maxBuffer: 10 * 1024 * 1024 });
   return stdout.trim();
-}
-
-async function gitBlob(repository: string, blob: string): Promise<Buffer> {
-  const result = await run("git", ["-C", repository, "cat-file", "blob", blob], {
-    encoding: "buffer",
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  return Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.from(result.stdout);
 }
 
 function assertSeparatePaths(source: string, output: string): void {
@@ -89,7 +73,7 @@ async function inspectSource(sourceInput: string, commit: string): Promise<{
   source: string;
   repository: string;
   activeChanges: string[];
-  files: TreeFile[];
+  files: PlanningTreeFile[];
 }> {
   if (!/^[0-9a-f]{40}$/u.test(commit)) {
     throw new Error("planning commit must be a full 40-character lowercase Git SHA");
@@ -106,16 +90,8 @@ async function inspectSource(sourceInput: string, commit: string): Promise<{
   const repository = await gitText(source, ["remote", "get-url", "origin"]);
   assertSafeHttpsRepository(repository);
 
-  const tree = await gitText(source, ["ls-tree", "-r", "-z", commit, "--", "openspec/specs", "openspec/changes"]);
-  const treeFiles = tree.split("\0").filter(Boolean).map((entry) => {
-    const match = entry.match(/^100644 blob ([0-9a-f]{40})\t(.+)$/u);
-    if (!match?.[1] || !match[2]) throw new Error(`planning source contains unsupported entry: ${entry}`);
-    return { blob: match[1], path: match[2] };
-  }).sort(compareTreeFiles);
-  const activeChanges = [...new Set(treeFiles.flatMap(({ path }) => {
-    const match = path.match(/^openspec\/changes\/([^/]+)\//u);
-    return match?.[1] && match[1] !== "archive" ? [match[1]] : [];
-  }))].sort();
+  const treeFiles = await planningTreeFiles(source, commit);
+  const activeChanges = activeChangeNames(treeFiles);
   if (activeChanges.length === 0) throw new Error("planning source has no active Changes to import");
   const invalidChange = activeChanges.find((name) => !/^[a-z0-9][a-z0-9-]*$/u.test(name));
   if (invalidChange) throw new Error(`planning source has invalid active Change name: ${invalidChange}`);

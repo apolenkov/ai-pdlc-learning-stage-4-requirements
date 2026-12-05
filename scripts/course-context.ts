@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ServiceLock } from "./config.js";
 import { byCodeUnit } from "./order.js";
+import { activeChangeNames, gitBlob, planningTreeFiles, sha256 } from "./planning-tree.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import { assertPinnedWorkspace } from "./workspace.js";
 
@@ -31,13 +31,6 @@ export type PlanningProvenance = Readonly<{
   }>[];
 }>;
 
-type SourceTreeFile = Readonly<{ path: string; blob: string }>;
-
-function compareSourceTreeFiles(left: SourceTreeFile, right: SourceTreeFile): number {
-  return byCodeUnit(left.path, right.path);
-}
-
-const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -223,29 +216,6 @@ async function walkFiles(projectRoot: string, rootPath: string): Promise<string[
   return files;
 }
 
-async function sourceTreeFiles(sourceWorkspace: string, commit: string): Promise<SourceTreeFile[]> {
-  const { stdout } = await run(
-    "git",
-    ["-C", sourceWorkspace, "ls-tree", "-r", "-z", commit, "--", "openspec/specs", "openspec/changes"],
-    { maxBuffer: 10 * 1024 * 1024 },
-  );
-  return stdout.split("\0").filter(Boolean).map((entry) => {
-    const match = entry.match(/^\d+ blob ([0-9a-f]{40})\t(.+)$/u);
-    if (!match?.[1] || !match[2]) {
-      throw new Error(`planning source tree contains unsupported entry: ${entry}`);
-    }
-    return { blob: match[1], path: match[2] };
-  }).sort(compareSourceTreeFiles);
-}
-
-async function gitBlob(repository: string, blob: string): Promise<Buffer> {
-  const result = await run("git", ["-C", repository, "cat-file", "blob", blob], {
-    encoding: "buffer",
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  return Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.from(result.stdout);
-}
-
 function equalList(actual: readonly string[], expected: readonly string[]): boolean {
   return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
 }
@@ -256,11 +226,8 @@ async function assertImportedPlanningMatchesSource(
   provenance: PlanningProvenance,
 ): Promise<void> {
   await assertPinnedWorkspace(provenance.source, sourceWorkspace);
-  const treeFiles = await sourceTreeFiles(sourceWorkspace, provenance.source.commit);
-  const sourceChanges = [...new Set(treeFiles.flatMap(({ path }) => {
-    const match = path.match(/^openspec\/changes\/([^/]+)\//u);
-    return match?.[1] && match[1] !== "archive" ? [match[1]] : [];
-  }))].sort();
+  const treeFiles = await planningTreeFiles(sourceWorkspace, provenance.source.commit);
+  const sourceChanges = activeChangeNames(treeFiles);
   if (!equalList(provenance.imports.activeChanges, sourceChanges)) {
     throw new Error(`${provenancePath}: active Changes do not match planning source tree ${provenance.source.commit}; expected ${sourceChanges.join(", ") || "none"}`);
   }

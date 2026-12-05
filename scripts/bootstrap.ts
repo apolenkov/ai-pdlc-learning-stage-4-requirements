@@ -93,12 +93,17 @@ async function preparePinnedWorkspace(
     await command("git", ["clone", "--filter=blob:none", "--no-checkout", source.repository, temporary], projectRoot, environment);
     await command("git", ["-C", temporary, "fetch", "--depth", "1", "origin", source.commit], projectRoot, environment);
     await command("git", ["-C", temporary, "cat-file", "-e", `${source.commit}^{commit}`], projectRoot, environment);
+  } catch (error) {
+    await rm(temporary, { recursive: true, force: true });
+    throw new Error(`pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`);
+  }
+  try {
     await command("git", ["-C", temporary, "checkout", "--detach", source.commit], projectRoot, environment);
     await assertPinnedWorkspace(source, temporary);
     return { destination, temporary };
   } catch (error) {
     await rm(temporary, { recursive: true, force: true });
-    throw new Error(`pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
   }
 }
 
