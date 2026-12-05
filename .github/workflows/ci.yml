@@ -82,11 +82,18 @@ jobs:
       - name: Snapshots are clean and match the pins
         working-directory: example
         run: |
-          meta=$(git status --porcelain=v1 --untracked-files=all)
-          planning=$(git -C .workspace/planning/stage-3 status --porcelain=v1 --untracked-files=all)
-          service=$(git -C .workspace/services/credit-calculator status --porcelain=v1 --untracked-files=all)
-          test -z "$meta" && test -z "$planning" && test -z "$service"
-          locked=$(sed -n 's/^ *commit: *\([0-9a-f]\{40\}\) *$/\1/p' services.lock.yaml)
+          for checkout in . .workspace/planning/stage-3 .workspace/services/credit-calculator; do
+            status=$(git -C "$checkout" status --porcelain=v1 --untracked-files=all)
+            if [ -n "$status" ]; then
+              printf '%s has local changes:\n%s\n' "$checkout" "$status"
+              exit 1
+            fi
+          done
+          # Read the pin with the example base's own lock reader, the one bootstrap used.
+          locked=$(node --import tsx --input-type=module -e 'import { readLock } from "./scripts/config.ts"; console.log((await readLock(process.cwd())).commit);')
           actual=$(git -C .workspace/services/credit-calculator rev-parse HEAD)
           echo "service pin: $locked; snapshot HEAD: $actual"
-          test -n "$locked" && test "$locked" = "$actual"
+          if [ "$locked" != "$actual" ]; then
+            echo "service snapshot does not match services.lock.yaml"
+            exit 1
+          fi
