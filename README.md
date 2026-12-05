@@ -5,8 +5,6 @@
 
 Метарепозиторий продукта с OpenSpec Store: аналитик в личном fork готовит Change по запросу лимита суммы кредита. Это шаги 4–5 маршрута курса, после шага 3 «Изменение в OpenSpec»; реализация кода сюда не входит.
 
-![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
-
 > **For engineers.** This is the product meta repository for steps 4–5 of the
 > [AI PDLC Learning](https://apolenkov.github.io/ai-pdlc-learning/) course: an
 > analyst proposes an OpenSpec Change here, while the service code stays a
@@ -19,7 +17,10 @@
 > run check` (Node 26) runs the type check, tests on throwaway Git
 > repositories, skill hashes, strict OpenSpec validation and a secret scan.
 > [CI](.github/workflows/ci.yml) also bootstraps the published example base
-> against the pinned service.
+> against the pinned service, with the example's own scripts and with the
+> current ones.
+
+![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
 
 | | |
 | --- | --- |
