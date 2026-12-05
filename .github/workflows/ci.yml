@@ -1,0 +1,92 @@
+name: CI
+
+# Two gates. `check` is the local pre-push gate on every pull request and main
+# commit. `example-import` repeats the organizer acceptance (docs/organizer-stage-4.md,
+# section 4) on the published example base: it clones the planning source and the
+# service at their pinned commits, so a lost or moved pin fails here first.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # The example base pins commits in other repositories; check them weekly.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OPENSPEC_TELEMETRY: "0"
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  example-import:
+    name: Example import base with the pinned service
+    # Learner forks copy every branch; this job guards the published upstream example only.
+    if: github.repository == 'apolenkov/ai-pdlc-learning-stage-4-requirements'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Keep in step with the example branch named in README.md.
+      EXAMPLE_BRANCH: course/example/stage-4-import-base-openspec-230
+      STORE_ID: sdd-credit-calculator-product-meta
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.EXAMPLE_BRANCH }}
+          path: example
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: example/package-lock.json
+      - name: Install the example base
+        working-directory: example
+        run: npm ci
+      - name: Check the example base
+        working-directory: example
+        run: npm run check
+      - name: Bootstrap twice in an isolated Store registry
+        working-directory: example
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/openspec-xdg"
+          mkdir -p "$XDG_DATA_HOME"
+          npm exec openspec -- store register . --id "$STORE_ID" --yes --json
+          npm exec openspec -- store doctor "$STORE_ID" --json
+          npm exec openspec -- validate --all --strict --no-interactive --store "$STORE_ID"
+          npm run bootstrap
+          npm run bootstrap
+      - name: Snapshots are clean and match the pins
+        working-directory: example
+        run: |
+          meta=$(git status --porcelain=v1 --untracked-files=all)
+          planning=$(git -C .workspace/planning/stage-3 status --porcelain=v1 --untracked-files=all)
+          service=$(git -C .workspace/services/credit-calculator status --porcelain=v1 --untracked-files=all)
+          test -z "$meta" && test -z "$planning" && test -z "$service"
+          locked=$(sed -n 's/^ *commit: *\([0-9a-f]\{40\}\) *$/\1/p' services.lock.yaml)
+          actual=$(git -C .workspace/services/credit-calculator rev-parse HEAD)
+          echo "service pin: $locked; snapshot HEAD: $actual"
+          test -n "$locked" && test "$locked" = "$actual"
