@@ -23,7 +23,7 @@ git diff
 git status --short
 ```
 
-[CI](.github/workflows/ci.yml) повторяет `npm run check` на каждом pull request и push в `main`. Вторая задача CI проходит раздел 4 [инструкции организатора](docs/organizer-stage-4.md) на опубликованной `course/example/stage-4-import-base-openspec-230`: два bootstrap в изолированном Store registry и сверку снимка сервиса с `services.lock.yaml`. Опубликовав новую ветку-пример, замените `EXAMPLE_BRANCH` в workflow тем же PR, что и ссылку в README.
+[CI](.github/workflows/ci.yml) повторяет `npm run check` на каждом pull request и push в `main`. Вторая задача CI проходит раздел 4 [инструкции организатора](docs/organizer-stage-4.md) на опубликованной `course/example/stage-4-import-base-openspec-230` дважды: со скриптами ветки, которые получает ученик, и со скриптами текущего коммита. Каждый прогон делает два bootstrap в изолированном Store registry и сверяет снимок сервиса с `services.lock.yaml`. Опубликовав новую ветку-пример, замените `EXAMPLE_BRANCH` в workflow тем же PR, что и ссылку в README.
 
 Тесты должны проверять source-driven inventory и инварианты, а не фиксированное число Changes, файлов, строк матрицы или вхождений текста. Отдельно различайте fixture-тесты и реальные bootstrap подготовленной personal base.
 

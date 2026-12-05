@@ -3,7 +3,9 @@ name: CI
 # Two gates. `check` is the local pre-push gate on every pull request and main
 # commit. `example-import` repeats the organizer acceptance (docs/organizer-stage-4.md,
 # section 4) on the published example base: it clones the planning source and the
-# service at their pinned commits, so a lost or moved pin fails here first.
+# service at their pinned commits, so a lost or moved pin fails here first. It runs
+# twice: with the scripts the example was published with, which a learner gets, and
+# with this commit's scripts, so a script change cannot break the real import base.
 on:
   push:
     branches: [main]
@@ -40,11 +42,15 @@ jobs:
       - run: npm run check
 
   example-import:
-    name: Example import base with the pinned service
+    name: Example import base (${{ matrix.scripts }} scripts)
     # Learner forks copy every branch; this job guards the published upstream example only.
     if: github.repository == 'apolenkov/ai-pdlc-learning-stage-4-requirements'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scripts: [published, current]
     env:
       # Keep in step with the example branch named in README.md.
       EXAMPLE_BRANCH: course/example/stage-4-import-base-openspec-230
@@ -58,6 +64,16 @@ jobs:
           ref: ${{ env.EXAMPLE_BRANCH }}
           path: example
           persist-credentials: false
+      - name: Put this commit's scripts on the example data
+        if: matrix.scripts == 'current'
+        working-directory: example
+        run: |
+          rm -rf scripts
+          cp -R ../scripts scripts
+          cp ../package.json ../package-lock.json .
+          git add -A scripts package.json package-lock.json
+          git -c user.name=CI -c user.email=ci@example.invalid commit --quiet --allow-empty \
+            -m "ci: this commit's scripts on the example data"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -67,6 +83,7 @@ jobs:
         working-directory: example
         run: npm ci
       - name: Check the example base
+        if: matrix.scripts == 'published'
         working-directory: example
         run: npm run check
       - name: Bootstrap twice in an isolated Store registry
