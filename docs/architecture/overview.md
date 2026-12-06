@@ -63,8 +63,8 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
 - **Regular files only.** `planning-tree.ts` accepts Git mode `100644` and
   refuses symlinks, executables and submodules in the planning source. The same
   list serves `stage` and `verify`. The imported copy is compared with that
-  list by content, and the check lists regular files only; it does not read the
-  mode of the imported files.
+  list by content. The walk over the imported files fails on anything that is not
+  a regular file, a link included, but it does not read their mode.
 - **Two hashes per file.** The Git blob ID ties a file to the planning commit's
   tree. It is compared with the imported file through `git hash-object --path`,
   which also accepts a checkout normalised by `core.autocrlf`. The SHA-256 is
@@ -73,10 +73,12 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
 - **Stored origin URL.** Origin is read with `git config --get remote.origin.url`.
   `git remote get-url` applies the user's `url.<base>.insteadOf` rules, so a
   machine that rewrites HTTPS to SSH would reject a correct checkout.
-- **One environment for the network steps.** `bootstrap` passes its environment to
-  the clone, fetch, checkout and `workspace.ts` checks, which is how the tests
-  point a run at local repositories. The reads of the planning tree
-  (`ls-tree`, `cat-file`, `hash-object`) use the process environment.
+- **One environment for the setup steps.** `bootstrap` passes its environment to
+  its own Git and `openspec` calls (the clean check, `store list`, clone, fetch,
+  `cat-file -e`, checkout) and to the `workspace.ts` checks. That is how the
+  tests point a run at local repositories. The file-level reads of the planning
+  comparison (`ls-tree`, `cat-file blob`, and `hash-object` on the imported
+  files) use the process environment.
 - **Tests use real Git.** Fixtures are throwaway repositories. The fork fallback
   in the README is extracted and executed by
   [`fork-fallback.test.ts`](../../tests/fork-fallback.test.ts) with the machine's
