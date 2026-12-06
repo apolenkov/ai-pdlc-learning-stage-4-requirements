@@ -116,15 +116,21 @@ test("organizer copy guard stops before overwriting an inherited Change", async 
   }
 });
 
-test("OpenSpec skills live in the universal .agents/skills tree", () => {
+test("OpenSpec skills live in the universal .agents/skills tree", async () => {
+  for (const skill of ["openspec-propose", "openspec-apply-change", "openspec-archive-change"]) {
+    const content = await readFile(resolve(root, ".agents", "skills", skill, "SKILL.md"), "utf8");
+    assert.doesNotMatch(content, /generatedBy:/, `${skill}: OpenSpec 2.x skills carry no generatedBy`);
+  }
   assert.equal(existsSync(resolve(root, ".agents", "skills", "openspec", "SKILL.md")), true, "OpenSpec 2.2 router skill must be present");
   assert.equal(existsSync(resolve(root, ".kilo", "command")), false, "/opsx commands were removed in OpenSpec 2.0");
   assert.equal(existsSync(resolve(root, ".opencode")), false, ".opencode must stay retired");
 });
 
-test("a prepared personal context keeps the inherited traceability", async (context) => {
+test("the template carries the transfer templates, a prepared context its inherited traceability", async () => {
   if (!await hasPlanningManifest()) {
-    context.skip("the pristine template has no personal planning import");
+    for (const name of ["stage-3-transfer", "requirements-traceability"]) {
+      await access(resolve(root, "docs/templates", `${name}.md`));
+    }
     return;
   }
   const [transfer, traceability, config, provenance] = await Promise.all([
@@ -138,6 +144,11 @@ test("a prepared personal context keeps the inherited traceability", async (cont
     assert.match(transfer, new RegExp(change, "u"));
   }
   assert.doesNotMatch(config, /add-reset-and-years-term|add-payment-summary/u);
+});
+
+test("the README route never forces a push or targets upstream or main", async () => {
+  const readme = await readFile(resolve(root, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /remote add fork|push_remote=fork|git push[^\n]*upstream|git push[^\n]*\bmain\b|--force/u);
 });
 
 test("product.yaml points at the service lock and has no workspace key", async () => {

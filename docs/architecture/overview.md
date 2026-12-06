@@ -98,8 +98,9 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   `bootstrap`, not prevented.
 - The imported working files are compared by Git blob ID; only the source blob
   is hashed with SHA-256.
-- `privacy:scan` matches patterns in the working tree. Secrets in older commits
-  are the job of the `history-scan` job in CI (gitleaks, pinned and verified by
+- `privacy:scan` matches the course host name, symbolic links and key file names
+  in the working tree. Secrets, in the working tree and in older commits, are
+  the job of the `history-scan` job in CI (gitleaks, pinned and verified by
   digest). UTF-16 is read only with a byte order mark.
 - The manifest is validated by hand in `readPlanningProvenance`, with a test
   for each rejection. A schema library would shorten it at the cost of a
