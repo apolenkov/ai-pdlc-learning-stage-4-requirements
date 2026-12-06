@@ -54,3 +54,23 @@ test("a workspace that was already in place is left alone", async () => {
     assert.equal(await readFile(join(service.destination, "marker"), "utf8"), "service");
   });
 });
+
+test("a failed second publication leaves no published workspace behind", async () => {
+  await withParent(async (parent) => {
+    const planning = await prepared(parent, "planning");
+    const service = await prepared(parent, "service");
+    // A directory appeared at the service destination after preparation, so renaming onto it fails.
+    await mkdir(service.destination);
+    await writeFile(join(service.destination, "other"), "foreign");
+
+    await assert.rejects(
+      publishPreparedWorkspaces([planning, service]),
+      (error: NodeJS.ErrnoException) => ["ENOTEMPTY", "EEXIST"].includes(error.code ?? ""),
+    );
+
+    assert.equal(await exists(planning.destination), false);
+    assert.equal(await readFile(join(planning.temporary, "marker"), "utf8"), "planning");
+    assert.equal(await readFile(join(service.temporary, "marker"), "utf8"), "service");
+    assert.equal(await readFile(join(service.destination, "other"), "utf8"), "foreign");
+  });
+});
