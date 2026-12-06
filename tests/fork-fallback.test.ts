@@ -27,8 +27,8 @@ async function readmeFallbackBlock(): Promise<string> {
 
 /**
  * Upstream has the organizer's base branch, a release tag on it and a decoy tag named like the branch
- * on another commit, so a fetch without refs/heads/ gets the decoy. The release tag must not reach the
- * learner's clone. The fork was created with "Copy the main branch only".
+ * on another commit, so a fetch without refs/heads/ gets the decoy. The fork was created with
+ * "Copy the main branch only".
  */
 async function createRepositories(fixture: string): Promise<{ upstream: string; fork: string; base: string; other: string }> {
   const work = resolve(fixture, "work");
@@ -61,7 +61,9 @@ async function runFallback(fixture: string, values: { fork: string; upstream: st
     .replaceAll("<LOGIN>", login)
     .replaceAll("<IMPORT_BASE_SHA>", values.sha);
   const learner = await mkdtemp(resolve(fixture, "learner-"));
-  const code = await run("/bin/bash", ["-c", block], { cwd: learner, env: gitEnvironment }).then(
+  // A learner may have remote.<name>.tagOpt=--tags; the block's --no-tags must still keep upstream tags out.
+  const environment = { ...gitEnvironment, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "remote.upstream.tagOpt", GIT_CONFIG_VALUE_0: "--tags" };
+  const code = await run("/bin/bash", ["-c", block], { cwd: learner, env: environment }).then(
     () => 0,
     (error: { code?: number }) => error.code ?? 1,
   );
@@ -77,7 +79,7 @@ test("README fork fallback publishes the organizer base at the verified SHA", as
     const { code, clone } = await runFallback(fixture, { fork, upstream, sha: base });
     assert.equal(code, 0);
     assert.equal(await forkBranch(fork), base);
-    assert.equal(await git(clone, "tag", "--list"), "", "the fallback reads only the base branch, no upstream tags");
+    assert.equal(await git(clone, "tag", "--list"), "", "--no-tags keeps upstream tags out even with tagOpt=--tags");
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
