@@ -44,17 +44,3 @@ export async function readLock(projectRoot = root): Promise<ServiceLock> {
   }
   return { repository, commit, workspace };
 }
-
-/** The id this checkout declares for its OpenSpec Store in .openspec-store/store.yaml. */
-export async function readStoreId(projectRoot = root): Promise<string> {
-  const text = await readFile(resolve(projectRoot, ".openspec-store/store.yaml"), "utf8");
-  let document: unknown;
-  try {
-    document = parse(text, { schema: "failsafe" });
-  } catch (error) {
-    throw new Error(`.openspec-store/store.yaml: invalid YAML: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  const id = isRecord(document) ? document.id : undefined;
-  if (typeof id !== "string" || id === "") throw new Error(".openspec-store/store.yaml: expected a non-empty id");
-  return id;
-}

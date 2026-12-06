@@ -2,13 +2,17 @@ import { execFile } from "node:child_process";
 import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
-import { readLock, readStoreId, root } from "./config.js";
+import { readLock, root } from "./config.js";
 import { isEntryPoint } from "./entry.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
 } from "./course-context.js";
 import { assertPinnedWorkspace } from "./workspace.js";
+
+// The Store this checkout must be registered under. The id is a fixed expectation, not read from the file it
+// is compared with; tests/meta.test.ts checks that .openspec-store/store.yaml declares the same id.
+export const storeId = "sdd-credit-calculator-product-meta";
 
 const run = promisify(execFile);
 
@@ -58,8 +62,6 @@ export async function assertExpectedStoreRegistration(
     throw new Error("OpenSpec Store registry returned invalid JSON; ask the organizer to repair the prepared environment");
   }
 
-  // The id comes from this checkout's own .openspec-store/store.yaml, not from a second copy in this file.
-  const storeId = await readStoreId(projectRoot);
   const registered = parsed.stores?.find((store) => store.id === storeId);
   const registeredPath = registered?.root;
   if (!registeredPath) {
@@ -123,7 +125,6 @@ export async function bootstrap(
 ): Promise<string> {
   await assertCleanMetaCheckout(projectRoot, environment);
   await assertExpectedStoreRegistration(projectRoot, environment);
-  const storeId = await readStoreId(projectRoot);
 
   const lock = await readLock(projectRoot);
   const provenance = await readPlanningProvenance(projectRoot);
