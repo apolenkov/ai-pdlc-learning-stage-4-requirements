@@ -148,19 +148,14 @@ function traceabilityRows(content: string): TraceabilityRow[] {
     const line = rawLine.replace(/\r$/u, "");
     if (!line.startsWith("|") || !line.endsWith("|")) return [];
     const cells = line.slice(1, -1).split("|").map(plainCell);
-    if (cells.length < 7 || cells[0] === "Требование / сценарий" || /^-+$/u.test(cells[0] ?? "")) return [];
-    return [{
-      requirement: cells[0]!,
-      source: cells[1]!,
-      owner: cells[2]!,
-      state: cells[3]!,
-      task: cells[4]!,
-    }];
+    const [requirement = "", source = "", owner = "", state = "", task = ""] = cells;
+    if (cells.length < 7 || requirement === "Требование / сценарий" || /^-+$/u.test(requirement)) return [];
+    return [{ requirement, source, owner, state, task }];
   });
 }
 
 function requirementNames(spec: string, path: string): string[] {
-  const names = [...spec.matchAll(/^### Requirement:\s+(.+?)\s*$/gmu)].map((match) => match[1]!.trim());
+  const names = [...spec.matchAll(/^### Requirement:\s+(.+?)\s*$/gmu)].map((match) => (match[1] ?? "").trim());
   if (new Set(names).size !== names.length) {
     throw new Error(`${path}: duplicate Requirement heading`);
   }
@@ -275,7 +270,8 @@ async function assertImportedPlanningMatchesSource(
 
   const sourceByPath = new Map(sourceFiles.map((file) => [file.path, file]));
   for (const manifestFile of provenance.files) {
-    const sourceFile = sourceByPath.get(manifestFile.path)!;
+    const sourceFile = sourceByPath.get(manifestFile.path);
+    if (!sourceFile) throw new Error(`${provenancePath}: planning source tree has no ${manifestFile.path}`);
     if (manifestFile.blob !== sourceFile.blob) {
       throw new Error(`${provenancePath}: Git blob does not match planning source tree ${provenance.source.commit}: ${manifestFile.path}`);
     }

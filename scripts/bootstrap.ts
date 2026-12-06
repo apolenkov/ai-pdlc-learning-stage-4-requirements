@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
-import { readLock, root } from "./config.js";
+import { readLock, readStoreId, root } from "./config.js";
 import { isEntryPoint } from "./entry.js";
 import {
   assertPreparedCourseContext,
@@ -11,7 +11,6 @@ import {
 import { assertPinnedWorkspace } from "./workspace.js";
 
 const run = promisify(execFile);
-const storeId = "sdd-credit-calculator-product-meta";
 
 interface StoreList {
   stores?: Array<{ id?: string; root?: string }>;
@@ -59,14 +58,17 @@ export async function assertExpectedStoreRegistration(
     throw new Error("OpenSpec Store registry returned invalid JSON; ask the organizer to repair the prepared environment");
   }
 
+  // The id comes from this checkout's own .openspec-store/store.yaml, not from a second copy in this file.
+  const storeId = await readStoreId(projectRoot);
   const registered = parsed.stores?.find((store) => store.id === storeId);
-  if (!registered?.root) {
+  const registeredPath = registered?.root;
+  if (!registeredPath) {
     throw new Error(`Store ${storeId} is not registered; ask the organizer to prepare it instead of registering it from the analyst workflow`);
   }
 
   const [expectedRoot, registeredRoot] = await Promise.all([
     realpath(projectRoot),
-    realpath(registered.root).catch(() => resolve(registered.root!)),
+    realpath(registeredPath).catch(() => resolve(registeredPath)),
   ]);
   if (registeredRoot !== expectedRoot) {
     throw new Error(`Store ${storeId} points to ${registeredRoot}, expected ${expectedRoot}; do not replace the other registration automatically`);
@@ -121,6 +123,7 @@ export async function bootstrap(
 ): Promise<string> {
   await assertCleanMetaCheckout(projectRoot, environment);
   await assertExpectedStoreRegistration(projectRoot, environment);
+  const storeId = await readStoreId(projectRoot);
 
   const lock = await readLock(projectRoot);
   const provenance = await readPlanningProvenance(projectRoot);
