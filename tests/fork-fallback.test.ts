@@ -25,7 +25,11 @@ async function readmeFallbackBlock(): Promise<string> {
   return block;
 }
 
-/** Upstream has the organizer's base branch; the fork was created with "Copy the main branch only". */
+/**
+ * Upstream has the organizer's base branch, a release tag on it and a decoy tag named like the branch
+ * on another commit, so a fetch without refs/heads/ gets the decoy. The release tag must not reach the
+ * learner's clone. The fork was created with "Copy the main branch only".
+ */
 async function createRepositories(fixture: string): Promise<{ upstream: string; fork: string; base: string; other: string }> {
   const work = resolve(fixture, "work");
   const upstream = resolve(fixture, "upstream.git");
@@ -40,8 +44,13 @@ async function createRepositories(fixture: string): Promise<{ upstream: string; 
   const other = await commit("main");
   await git(work, "switch", "--quiet", "-c", branch);
   const base = await commit("organizer base");
+  await git(work, "tag", "course-release", base);
+  await git(work, "switch", "--quiet", "-c", "decoy", "main");
+  await git(work, "tag", branch, await commit("decoy"));
+  await git(work, "switch", "--quiet", "main");
+  await git(work, "branch", "--quiet", "-D", "decoy");
   await git(fixture, "clone", "--quiet", "--bare", work, upstream);
-  await git(fixture, "clone", "--quiet", "--bare", "--single-branch", "--branch", "main", upstream, fork);
+  await git(fixture, "clone", "--quiet", "--bare", "--single-branch", "--no-tags", "--branch", "main", upstream, fork);
   return { upstream, fork, base, other };
 }
 
@@ -52,10 +61,11 @@ async function runFallback(fixture: string, values: { fork: string; upstream: st
     .replaceAll("<LOGIN>", login)
     .replaceAll("<IMPORT_BASE_SHA>", values.sha);
   const learner = await mkdtemp(resolve(fixture, "learner-"));
-  return run("/bin/bash", ["-c", block], { cwd: learner, env: gitEnvironment }).then(
+  const code = await run("/bin/bash", ["-c", block], { cwd: learner, env: gitEnvironment }).then(
     () => 0,
     (error: { code?: number }) => error.code ?? 1,
   );
+  return { code, clone: resolve(learner, "ai-pdlc-learning-stage-4-requirements") };
 }
 
 const forkBranch = (fork: string) => git(fork, "for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`);
@@ -64,8 +74,10 @@ test("README fork fallback publishes the organizer base at the verified SHA", as
   const fixture = await mkdtemp(resolve(tmpdir(), "fork-fallback-"));
   try {
     const { upstream, fork, base } = await createRepositories(fixture);
-    assert.equal(await runFallback(fixture, { fork, upstream, sha: base }), 0);
+    const { code, clone } = await runFallback(fixture, { fork, upstream, sha: base });
+    assert.equal(code, 0);
     assert.equal(await forkBranch(fork), base);
+    assert.equal(await git(clone, "tag", "--list"), "", "the fallback reads only the base branch, no upstream tags");
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
@@ -75,7 +87,7 @@ test("README fork fallback stops on a different SHA and pushes nothing", async (
   const fixture = await mkdtemp(resolve(tmpdir(), "fork-fallback-"));
   try {
     const { upstream, fork, other } = await createRepositories(fixture);
-    assert.notEqual(await runFallback(fixture, { fork, upstream, sha: other }), 0);
+    assert.notEqual((await runFallback(fixture, { fork, upstream, sha: other })).code, 0);
     assert.equal(await forkBranch(fork), "");
   } finally {
     await rm(fixture, { recursive: true, force: true });
@@ -87,7 +99,7 @@ test("README fork fallback stops when the fork already has the base branch", asy
   try {
     const { upstream, fork, base, other } = await createRepositories(fixture);
     await git(fork, "update-ref", `refs/heads/${branch}`, other);
-    assert.notEqual(await runFallback(fixture, { fork, upstream, sha: base }), 0);
+    assert.notEqual((await runFallback(fixture, { fork, upstream, sha: base })).code, 0);
     assert.equal(await forkBranch(fork), other);
   } finally {
     await rm(fixture, { recursive: true, force: true });
