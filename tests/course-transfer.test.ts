@@ -44,7 +44,7 @@ async function writeChange(
   await writeFile(resolve(change, "proposal.md"), `## Why\n\nSynthetic course transfer.\n\n## What Changes\n\n- ${requirement}\n${dependency ? `- Depends on active Change ${dependency}.\n` : ""}\n## Capabilities\n\n### Modified Capabilities\n\n- \`credit-calculator\`: cumulative training contract.\n\n## Impact\n\nPlanning only; no application implementation.\n`);
   await writeFile(resolve(change, "design.md"), `## Context\n\nSynthetic fixture.\n\n## Decisions\n\n${dependency ? `Read ${dependency} before this Change.\n` : "Keep existing behavior.\n"}\n\n## Risks\n\nDocuments do not prove implementation.\n`);
   await writeFile(resolve(change, "specs/credit-calculator/spec.md"), `## ADDED Requirements\n\n### Requirement: ${requirement}\n\nThe system SHALL support this synthetic requirement.\n\n#### Scenario: ${scenario}\n\n- **WHEN** the course input is used\n- **THEN** the specified observable result occurs\n`);
-  await writeFile(resolve(change, "tasks.md"), tasks.map((task, index) => `- [ ] ${index + 1}.1 ${task}`).join("\n") + "\n");
+  await writeFile(resolve(change, "tasks.md"), `${tasks.map((task, index) => `- [ ] ${index + 1}.1 ${task}`).join("\n")}\n`);
 }
 
 test("a personal R3 baseline and complete active Change transfer into an isolated Store with pending dependent work", async () => {

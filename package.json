@@ -16,13 +16,15 @@
     "skills:update": "tsx scripts/sync-mtp-skills.ts update",
     "skills:check": "tsx scripts/sync-mtp-skills.ts check",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
     "openspec:validate": "openspec validate --all --strict --no-interactive",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
     "test": "tsx --test tests/*.test.ts",
-    "check": "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
+    "check": "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
     "prepare": "tsx scripts/install-hooks.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@fission-ai/openspec": "2.3.0",
     "@types/node": "^26.6.5",
     "tsx": "^4.23.15",

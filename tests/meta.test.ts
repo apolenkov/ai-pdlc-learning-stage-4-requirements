@@ -16,7 +16,7 @@ const hasPlanningManifest = async (): Promise<boolean> => access(planningManifes
 test("Store checks do not require or execute the service", async () => {
   const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
   assert.equal(pkg.scripts.setup, "npm run doctor && npm run check");
-  assert.equal(pkg.scripts.check, "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
+  assert.equal(pkg.scripts.check, "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
   for (const script of ["start", "acceptance:http", "validate:structure", "contract:check"]) {
     assert.equal(pkg.scripts[script], undefined);
   }

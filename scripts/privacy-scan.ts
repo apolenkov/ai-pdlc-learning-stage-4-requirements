@@ -16,7 +16,7 @@ const sensitivePatterns = [
   { label: "GitHub fine-grained token", pattern: new RegExp("\\b" + "github" + "_pat_[A-Za-z0-9_]{20,}\\b", "u") },
   { label: "GitLab token", pattern: new RegExp("\\b" + "gl" + "pat-[A-Za-z0-9_-]{20,}\\b", "u") },
   { label: "AWS access key", pattern: new RegExp("\\b" + "AK" + "IA[0-9A-Z]{16}\\b", "u") },
-  { label: "Bearer credential", pattern: new RegExp("\\bBearer\\s+[A-Za-z0-9._~+/=-]{20,}", "iu") },
+  { label: "Bearer credential", pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}/iu },
   { label: "host name under the example domain corp-example.com", pattern: new RegExp("\\b[a-z0-9.-]+\\." + "corp-example" + "\\.com\\b", "iu") },
 ];
 
