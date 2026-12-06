@@ -63,6 +63,31 @@ test("privacy scan forbids key and environment files by name", async () => {
   assert.deepEqual(findings, ["forbidden file: .env.local", "forbidden file: certs/server.pem", "forbidden file: deploy/id_ed25519"]);
 });
 
+test("privacy scan refuses symbolic links, which it cannot follow", async () => {
+  const fixture = await mkdtemp(resolve(tmpdir(), "privacy-scan-link-"));
+  try {
+    await writeFile(resolve(fixture, "notes.md"), "plain text\n");
+    await symlink(resolve(fixture, "notes.md"), resolve(fixture, "alias.md"));
+    await symlink(tmpdir(), resolve(fixture, "elsewhere"), "dir");
+    assert.deepEqual(await scanRepository(fixture), ["symbolic link: alias.md", "symbolic link: elsewhere"]);
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+test("privacy scan reads UTF-16 text with a byte order mark and still skips real binary data", async () => {
+  const secret = `key = ${token("gh" + "p_")}\n`;
+  const little = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(secret, "utf16le")]);
+  const big = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(secret, "utf16le").swap16()]);
+  const findings = await scanFixture({
+    "notes/little.txt": little,
+    "notes/big.txt": big,
+    "notes/quiet.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("plain prose\n", "utf16le")]),
+    "media/clip.bin": Buffer.concat([Buffer.from([0x00, 0x01, 0x02]), Buffer.from(secret)]),
+  });
+  assert.deepEqual(findings, ["notes/big.txt: GitHub token", "notes/little.txt: GitHub token"]);
+});
+
 test("privacy scan still runs when started through a symlinked path", async () => {
   const links = await mkdtemp(resolve(tmpdir(), "privacy-link-"));
   const scripts = resolve(links, "scripts");

@@ -17,26 +17,38 @@ const sensitivePatterns = [
   { label: "corporate address", pattern: new RegExp("\\b[a-z0-9.-]+\\." + "corp-example" + "\\.com\\b", "iu") },
 ];
 
-async function collect(directory: string): Promise<string[]> {
+type Entries = Readonly<{ files: string[]; symlinks: string[] }>;
+
+async function collect(directory: string): Promise<Entries> {
   const entries = await readdir(directory, { withFileTypes: true });
-  const files = await Promise.all(entries.map(async (entry) => {
-    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) return [];
+  const parts = await Promise.all(entries.map(async (entry): Promise<Entries> => {
+    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) return { files: [], symlinks: [] };
     const absolute = resolve(directory, entry.name);
     if (entry.isDirectory()) return collect(absolute);
-    return entry.isFile() ? [absolute] : [];
+    if (entry.isSymbolicLink()) return { files: [], symlinks: [absolute] };
+    return { files: entry.isFile() ? [absolute] : [], symlinks: [] };
   }));
-  return files.flat();
+  return { files: parts.flatMap((part) => part.files), symlinks: parts.flatMap((part) => part.symlinks) };
+}
+
+/** Text of a file, or undefined for binary data. UTF-16 with a byte order mark is decoded: it holds zero bytes. */
+function textOf(content: Buffer): string | undefined {
+  if (content[0] === 0xff && content[1] === 0xfe) return content.subarray(2).toString("utf16le");
+  if (content[0] === 0xfe && content[1] === 0xff) return Buffer.from(content.subarray(2)).swap16().toString("utf16le");
+  return content.includes(0) ? undefined : content.toString("utf8"); // the demo GIF is binary
 }
 
 /** Returns one finding per forbidden file name or secret pattern; scans every non-binary file. */
 export async function scanRepository(projectRoot: string): Promise<string[]> {
   const findings: string[] = [];
-  for (const file of await collect(projectRoot)) {
+  const { files, symlinks } = await collect(projectRoot);
+  // A link is never followed, so what it points to would escape the scan: refuse it.
+  for (const link of symlinks) findings.push(`symbolic link: ${relative(projectRoot, link).replaceAll("\\", "/")}`);
+  for (const file of files) {
     const name = relative(projectRoot, file).replaceAll("\\", "/");
     if (forbiddenFiles.some((pattern) => pattern.test(name))) findings.push(`forbidden file: ${name}`);
-    const content = await readFile(file);
-    if (content.includes(0)) continue; // binary, for example the demo GIF
-    const text = content.toString("utf8");
+    const text = textOf(await readFile(file));
+    if (text === undefined) continue;
     for (const { label, pattern } of sensitivePatterns) {
       if (pattern.test(text)) findings.push(`${name}: ${label}`);
     }
