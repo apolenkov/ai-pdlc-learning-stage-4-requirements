@@ -98,3 +98,13 @@ test("a repository or configuration file named by the inherited environment is n
     assert.equal(await hooksPath(bare, environment), "");
   });
 });
+
+test("options a user passes for one command through GIT_CONFIG_COUNT are still honoured", async () => {
+  await withDirectory(async (project, environment) => {
+    await mkdir(project);
+    await run("git", ["init", "--quiet", project], { env: environment });
+    const chosen = { ...environment, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: "chosen-hooks" };
+    assert.match(await installHooks(project, chosen), /kept your hooks path chosen-hooks/u);
+    assert.equal(await hooksPath(project, environment), "");
+  });
+});
