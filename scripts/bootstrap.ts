@@ -18,7 +18,7 @@ interface StoreList {
 }
 
 type PinnedSource = Readonly<{ repository: string; commit: string; workspace: string }>;
-type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
+export type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
 
 const exists = async (path: string) => access(path).then(() => true).catch(() => false);
 
@@ -106,8 +106,12 @@ async function removeTemporary(workspace: PreparedWorkspace | undefined): Promis
   if (workspace?.temporary) await rm(workspace.temporary, { recursive: true, force: true });
 }
 
-async function publishPreparedWorkspace(workspace: PreparedWorkspace): Promise<void> {
-  if (workspace.temporary) await rename(workspace.temporary, workspace.destination);
+export async function publishPreparedWorkspaces(
+  workspaces: readonly PreparedWorkspace[],
+): Promise<void> {
+  for (const workspace of workspaces) {
+    if (workspace.temporary) await rename(workspace.temporary, workspace.destination);
+  }
 }
 
 export async function bootstrap(
@@ -125,8 +129,7 @@ export async function bootstrap(
     planningWorkspace = await preparePinnedWorkspace(projectRoot, provenance.source, environment);
     serviceWorkspace = await preparePinnedWorkspace(projectRoot, lock, environment);
     await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance);
-    await publishPreparedWorkspace(planningWorkspace);
-    await publishPreparedWorkspace(serviceWorkspace);
+    await publishPreparedWorkspaces([planningWorkspace, serviceWorkspace]);
   } catch (error) {
     await Promise.all([removeTemporary(planningWorkspace), removeTemporary(serviceWorkspace)]);
     throw error;
