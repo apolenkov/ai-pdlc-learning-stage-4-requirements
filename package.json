@@ -20,7 +20,7 @@
     "privacy:scan": "tsx scripts/privacy-scan.ts",
     "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "tsx scripts/install-hooks.ts"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.3.0",
