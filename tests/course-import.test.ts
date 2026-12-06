@@ -147,6 +147,32 @@ test("stage derives exact inventory for one or several active Changes without im
   }
 });
 
+test("stage reads the stored origin URL, so a url.insteadOf rewrite does not make it look like SSH", async () => {
+  const fixture = await mkdtemp(resolve(tmpdir(), "course-import-rewrite-"));
+  const previous = process.env.GIT_CONFIG_GLOBAL;
+  const previousNoSystem = process.env.GIT_CONFIG_NOSYSTEM;
+  try {
+    const planning = await createPlanningSource(fixture, ["add-reset-and-years-term"]);
+    const globalConfig = resolve(fixture, "gitconfig");
+    await writeFile(globalConfig, '[url "ssh://git@example.invalid/"]\n\tinsteadOf = https://example.invalid/\n');
+    process.env.GIT_CONFIG_GLOBAL = globalConfig;
+    process.env.GIT_CONFIG_NOSYSTEM = "1";
+    const { stdout } = await run("git", ["-C", planning.source, "remote", "get-url", "origin"]);
+    assert.match(stdout, /^ssh:\/\//u, "the fixture must reproduce the rewrite");
+
+    const output = resolve(fixture, "stage-rewrite");
+    await stageCourseImport({ ...planning, output });
+    const manifest = JSON.parse(
+      await readFile(resolve(output, "docs/course/planning-provenance.json"), "utf8"),
+    ) as PlanningProvenance;
+    assert.equal(manifest.source.repository, planningUrl);
+  } finally {
+    if (previous === undefined) delete process.env.GIT_CONFIG_GLOBAL; else process.env.GIT_CONFIG_GLOBAL = previous;
+    if (previousNoSystem === undefined) delete process.env.GIT_CONFIG_NOSYSTEM; else process.env.GIT_CONFIG_NOSYSTEM = previousNoSystem;
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test("stage refuses a dirty source and never overwrites an existing output", async () => {
   const fixture = await mkdtemp(resolve(tmpdir(), "course-import-guard-"));
   try {
