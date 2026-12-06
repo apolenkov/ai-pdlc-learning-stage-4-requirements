@@ -18,13 +18,14 @@ async function git(projectRoot: string, args: string[], environment: NodeJS.Proc
 /**
  * The environment without the variables that make Git work on some other repository than the one in
  * `projectRoot` (GIT_DIR, GIT_WORK_TREE and the like, which a Git hook or a script hands down).
- * GIT_CONFIG_* stays: it is how a user sets options for a single command.
+ * GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS stay: they are how a user sets options for a single command.
+ * GIT_CONFIG goes: it points at the configuration file of some other repository.
  */
 async function withoutInheritedRepository(environment: NodeJS.ProcessEnv): Promise<NodeJS.ProcessEnv> {
   const { stdout } = await run("git", ["rev-parse", "--local-env-vars"], { env: environment });
   const cleaned = { ...environment };
   for (const name of stdout.split("\n")) {
-    if (name && !name.startsWith("GIT_CONFIG")) delete cleaned[name];
+    if (name && !name.startsWith("GIT_CONFIG_")) delete cleaned[name];
   }
   return cleaned;
 }

@@ -9,11 +9,11 @@ import { installHooks } from "../scripts/install-hooks.js";
 
 const run = promisify(execFile);
 
-/** The machine's environment without the variables that point Git at a repository (GIT_DIR and the like). */
+/** The machine's environment without the variables that point Git at a repository or a configuration (GIT_DIR, GIT_CONFIG and the like). */
 async function neutralEnvironment(): Promise<NodeJS.ProcessEnv> {
   const environment = { ...process.env };
   for (const name of (await run("git", ["rev-parse", "--local-env-vars"])).stdout.split("\n")) {
-    if (name && !name.startsWith("GIT_CONFIG")) delete environment[name];
+    if (name) delete environment[name];
   }
   return environment;
 }
@@ -77,7 +77,7 @@ test("a directory that is not the top of a Git checkout is skipped without an er
   });
 });
 
-test("a repository named by an inherited GIT_DIR is not touched, and a bare repository is skipped", async () => {
+test("a repository or configuration file named by the inherited environment is not used, and a bare repository is skipped", async () => {
   await withDirectory(async (project, environment) => {
     const other = resolve(project, "..", "other");
     const bare = resolve(project, "..", "bare.git");
@@ -87,7 +87,9 @@ test("a repository named by an inherited GIT_DIR is not touched, and a bare repo
     await run("git", ["init", "--quiet", other], { env: environment });
     await run("git", ["init", "--quiet", "--bare", bare], { env: environment });
 
-    const inherited = { ...environment, GIT_DIR: resolve(other, ".git"), GIT_WORK_TREE: other };
+    const foreignConfig = resolve(project, "..", "foreign.gitconfig");
+    await writeFile(foreignConfig, "[core]\n\thooksPath = .githooks\n");
+    const inherited = { ...environment, GIT_DIR: resolve(other, ".git"), GIT_WORK_TREE: other, GIT_CONFIG: foreignConfig };
     assert.match(await installHooks(project, inherited), /pre-push now runs from \.githooks/u);
     assert.equal(await hooksPath(project, environment), ".githooks");
     assert.equal(await hooksPath(other, environment), "");
