@@ -13,11 +13,7 @@ test("learner uses a fork-first fail-closed Git flow", async () => {
   assert.match(readme, /на GitHub, нажмите \*\*Fork\*\*[\s\S]*?снимите флажок\s+\*\*Copy the main branch only\*\*/u);
   assert.match(readme, /git clone --branch course\/<LOGIN>\/stage-4-import-base --single-branch \\\s+<FORK_REPOSITORY_URL> \\\s+ai-pdlc-learning-stage-4-requirements/u);
   assert.match(readme, /origin.*ваш fork/su);
-  assert.match(readme, /git clone --no-checkout <FORK_REPOSITORY_URL>/u);
-  assert.match(readme, /git remote add upstream <META_REPOSITORY_URL>/u);
-  assert.match(readme, /test -z "\$existing_base"/u);
-  assert.match(readme, /git fetch --no-tags upstream refs\/heads\/course\/<LOGIN>\/stage-4-import-base/u);
-  assert.match(readme, /test "\$\(git rev-parse FETCH_HEAD\)" = "<IMPORT_BASE_SHA>"/u);
+  // tests/fork-fallback.test.ts runs the README fallback block itself.
   assert.match(readme, /git push -u origin course\/<LOGIN>\/stage-4-import-base/u);
   assert.match(readme, /remote_ref=.*git ls-remote --heads origin[\s\S]*?test -n "\$remote_ref"[\s\S]*?remote_head=\$\{remote_ref%%\[\[:space:\]\]\*\}/u);
   assert.match(readme, /test "\$remote_head" = "<IMPORT_BASE_SHA>"/u);
