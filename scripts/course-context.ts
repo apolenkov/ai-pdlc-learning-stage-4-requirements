@@ -120,8 +120,11 @@ async function requireFile(projectRoot: string, path: string): Promise<string> {
   return readFile(absolute, "utf8");
 }
 
-function capturedSha(content: string, label: string): string {
-  const expression = new RegExp(`${label}:\\s*\`?([0-9a-f]{40})\`?`, "u");
+// Labels are literal text; escape them so "." and the backticks around a file name match only themselves.
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+export function capturedSha(content: string, label: string): string {
+  const expression = new RegExp(`${escapeRegExp(label)}:\\s*\`?([0-9a-f]{40})\`?`, "u");
   const sha = content.match(expression)?.[1];
   if (!sha) throw new Error(`docs/course/stage-3-transfer.md: missing full SHA for ${label}`);
   return sha;
