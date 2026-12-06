@@ -120,8 +120,11 @@ async function requireFile(projectRoot: string, path: string): Promise<string> {
   return readFile(absolute, "utf8");
 }
 
-function capturedSha(content: string, label: string): string {
-  const expression = new RegExp(`${label}:\\s*\`?([0-9a-f]{40})\`?`, "u");
+// Labels are literal text; escape them so "." and the backticks around a file name match only themselves.
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+export function capturedSha(content: string, label: string): string {
+  const expression = new RegExp(`${escapeRegExp(label)}:\\s*\`?([0-9a-f]{40})\`?`, "u");
   const sha = content.match(expression)?.[1];
   if (!sha) throw new Error(`docs/course/stage-3-transfer.md: missing full SHA for ${label}`);
   return sha;
@@ -224,8 +227,9 @@ async function assertImportedPlanningMatchesSource(
   projectRoot: string,
   sourceWorkspace: string,
   provenance: PlanningProvenance,
+  environment: NodeJS.ProcessEnv,
 ): Promise<void> {
-  await assertPinnedWorkspace(provenance.source, sourceWorkspace);
+  await assertPinnedWorkspace(provenance.source, sourceWorkspace, environment);
   const treeFiles = await planningTreeFiles(sourceWorkspace, provenance.source.commit);
   const sourceChanges = activeChangeNames(treeFiles);
   if (!equalList(provenance.imports.activeChanges, sourceChanges)) {
@@ -293,6 +297,7 @@ export async function assertPreparedCourseContext(
   lock: ServiceLock,
   sourceWorkspace: string,
   providedProvenance?: PlanningProvenance,
+  environment: NodeJS.ProcessEnv = process.env,
 ): Promise<void> {
   const provenance = providedProvenance ?? await readPlanningProvenance(projectRoot);
   const transfer = await requireFile(projectRoot, "docs/course/stage-3-transfer.md");
@@ -329,5 +334,5 @@ export async function assertPreparedCourseContext(
     throw new Error("docs/course/requirements-traceability.md still contains inherited-context placeholders");
   }
   await assertInheritedTraceability(projectRoot, traceability, provenance);
-  await assertImportedPlanningMatchesSource(projectRoot, sourceWorkspace, provenance);
+  await assertImportedPlanningMatchesSource(projectRoot, sourceWorkspace, provenance, environment);
 }

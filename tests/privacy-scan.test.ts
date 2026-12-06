@@ -63,6 +63,60 @@ test("privacy scan forbids key and environment files by name", async () => {
   assert.deepEqual(findings, ["forbidden file: .env.local", "forbidden file: certs/server.pem", "forbidden file: deploy/id_ed25519"]);
 });
 
+test("privacy scan refuses symbolic links, which it cannot follow", async () => {
+  const fixture = await mkdtemp(resolve(tmpdir(), "privacy-scan-link-"));
+  try {
+    await writeFile(resolve(fixture, "notes.md"), "plain text\n");
+    await symlink(resolve(fixture, "notes.md"), resolve(fixture, "alias.md"));
+    await symlink(tmpdir(), resolve(fixture, "elsewhere"), "dir");
+    assert.deepEqual(await scanRepository(fixture), ["symbolic link: alias.md", "symbolic link: elsewhere"]);
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+test("privacy scan lets a link through only when Git ignores it", async () => {
+  // A worktree often links node_modules to a shared copy. "node_modules/" names directories only,
+  // so Git would commit that link; "node_modules" without the slash hides it.
+  // A global ignore file on the developer's machine would change the answer, so switch it off.
+  const names = ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "XDG_CONFIG_HOME"] as const;
+  const previous = names.map((name) => process.env[name]);
+  const quiet = await mkdtemp(resolve(tmpdir(), "privacy-scan-xdg-"));
+  Object.assign(process.env, { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", XDG_CONFIG_HOME: quiet });
+  try {
+    for (const [pattern, expected] of [["node_modules", []], ["node_modules/", ["symbolic link: node_modules"]]] as const) {
+      const fixture = await mkdtemp(resolve(tmpdir(), "privacy-scan-ignored-"));
+      try {
+        await run("git", ["init", "--quiet", fixture]);
+        await writeFile(resolve(fixture, ".gitignore"), `${pattern}\n`);
+        await symlink(tmpdir(), resolve(fixture, "node_modules"), "dir");
+        assert.deepEqual(await scanRepository(fixture), expected, pattern);
+      } finally {
+        await rm(fixture, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    names.forEach((name, index) => {
+      const value = previous[index];
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    });
+    await rm(quiet, { recursive: true, force: true });
+  }
+});
+
+test("privacy scan reads UTF-16 text with a byte order mark and still skips real binary data", async () => {
+  const secret = `key = ${token("gh" + "p_")}\n`;
+  const little = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(secret, "utf16le")]);
+  const big = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(secret, "utf16le").swap16()]);
+  const findings = await scanFixture({
+    "notes/little.txt": little,
+    "notes/big.txt": big,
+    "notes/quiet.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("plain prose\n", "utf16le")]),
+    "media/clip.bin": Buffer.concat([Buffer.from([0x00, 0x01, 0x02]), Buffer.from(secret)]),
+  });
+  assert.deepEqual(findings, ["notes/big.txt: GitHub token", "notes/little.txt: GitHub token"]);
+});
+
 test("privacy scan still runs when started through a symlinked path", async () => {
   const links = await mkdtemp(resolve(tmpdir(), "privacy-link-"));
   const scripts = resolve(links, "scripts");

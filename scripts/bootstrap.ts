@@ -80,7 +80,7 @@ async function preparePinnedWorkspace(
 ): Promise<PreparedWorkspace> {
   const destination = resolve(projectRoot, source.workspace);
   if (await exists(resolve(destination, ".git"))) {
-    await assertPinnedWorkspace(source, destination);
+    await assertPinnedWorkspace(source, destination, environment);
     return { destination };
   }
   if (await exists(destination)) {
@@ -99,7 +99,7 @@ async function preparePinnedWorkspace(
   }
   try {
     await command("git", ["-C", temporary, "checkout", "--detach", source.commit], projectRoot, environment);
-    await assertPinnedWorkspace(source, temporary);
+    await assertPinnedWorkspace(source, temporary, environment);
     return { destination, temporary };
   } catch (error) {
     await rm(temporary, { recursive: true, force: true });
@@ -129,7 +129,7 @@ export async function bootstrap(
   try {
     planningWorkspace = await preparePinnedWorkspace(projectRoot, provenance.source, environment);
     serviceWorkspace = await preparePinnedWorkspace(projectRoot, lock, environment);
-    await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance);
+    await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance, environment);
     await publishPreparedWorkspace(planningWorkspace);
     await publishPreparedWorkspace(serviceWorkspace);
   } catch (error) {

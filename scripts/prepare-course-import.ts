@@ -87,7 +87,10 @@ async function inspectSource(sourceInput: string, commit: string): Promise<{
   if (status) throw new Error(`planning source checkout has local changes:\n${status}`);
   const head = await gitText(source, ["rev-parse", "--verify", "HEAD^{commit}"]);
   if (head !== commit) throw new Error(`planning source HEAD ${head} does not match requested commit ${commit}`);
-  const repository = await gitText(source, ["remote", "get-url", "origin"]);
+  // The stored URL, not `git remote get-url`: that one applies the user's url.<base>.insteadOf rewrites.
+  const repository = await gitText(source, ["config", "--get", "remote.origin.url"]).catch(() => {
+    throw new Error("planning source has no origin remote URL");
+  });
   assertSafeHttpsRepository(repository);
 
   const treeFiles = await planningTreeFiles(source, commit);
