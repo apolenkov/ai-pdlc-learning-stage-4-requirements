@@ -10,6 +10,9 @@ export type PlanningTreeFile = Readonly<{ path: string; blob: string }>;
 
 export const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
 
+/** An imported Change keeps its implementation for the developer: at least one open task and no closed one. */
+export const keepsAllTasksPending = (tasks: string): boolean => /^- \[ \]/mu.test(tasks) && !/- \[[xX]\]/u.test(tasks);
+
 /**
  * Files under openspec/specs and openspec/changes at a planning commit. Stage and verify share this
  * list, so both accept only regular non-executable files (mode 100644) and refuse symlinks,

@@ -4,9 +4,10 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ServiceLock } from "./config.js";
 import { byCodeUnit } from "./order.js";
-import { activeChangeNames, gitBlob, planningTreeFiles, sha256 } from "./planning-tree.js";
+import { activeChangeNames, gitBlob, keepsAllTasksPending, planningTreeFiles, sha256 } from "./planning-tree.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import { assertPinnedWorkspace } from "./workspace.js";
+import { isGitSha, isSha256 } from "./hashes.js";
 
 const provenancePath = "docs/course/planning-provenance.json";
 const expectedMainSpecsRoot = "openspec/specs";
@@ -69,7 +70,7 @@ export async function readPlanningProvenance(projectRoot: string): Promise<Plann
   if (typeof source.repository !== "string" || !isCredentialFreeHttpsUrl(source.repository)) {
     throw new Error(`${provenancePath}: planning source repository must be a credential-free HTTPS URL`);
   }
-  if (typeof source.commit !== "string" || !/^[0-9a-f]{40}$/u.test(source.commit)) {
+  if (typeof source.commit !== "string" || !isGitSha(source.commit)) {
     throw new Error(`${provenancePath}: planning source commit must be a full lowercase Git SHA`);
   }
   if (source.workspace !== expectedPlanningWorkspace) {
@@ -90,7 +91,7 @@ export async function readPlanningProvenance(projectRoot: string): Promise<Plann
       throw new Error(`${provenancePath}: invalid files[${index}]`);
     }
     assertSafePath(entry.path, `files[${index}].path`);
-    if (!/^[0-9a-f]{40}$/u.test(entry.blob) || !/^[0-9a-f]{64}$/u.test(entry.sha256)) {
+    if (!isGitSha(entry.blob) || !isSha256(entry.sha256)) {
       throw new Error(`${provenancePath}: invalid hashes for ${entry.path}`);
     }
     return { path: entry.path, blob: entry.blob, sha256: entry.sha256 };
@@ -147,19 +148,14 @@ function traceabilityRows(content: string): TraceabilityRow[] {
     const line = rawLine.replace(/\r$/u, "");
     if (!line.startsWith("|") || !line.endsWith("|")) return [];
     const cells = line.slice(1, -1).split("|").map(plainCell);
-    if (cells.length < 7 || cells[0] === "Требование / сценарий" || /^-+$/u.test(cells[0] ?? "")) return [];
-    return [{
-      requirement: cells[0]!,
-      source: cells[1]!,
-      owner: cells[2]!,
-      state: cells[3]!,
-      task: cells[4]!,
-    }];
+    const [requirement = "", source = "", owner = "", state = "", task = ""] = cells;
+    if (cells.length < 7 || requirement === "Требование / сценарий" || /^-+$/u.test(requirement)) return [];
+    return [{ requirement, source, owner, state, task }];
   });
 }
 
 function requirementNames(spec: string, path: string): string[] {
-  const names = [...spec.matchAll(/^### Requirement:\s+(.+?)\s*$/gmu)].map((match) => match[1]!.trim());
+  const names = [...spec.matchAll(/^### Requirement:\s+(.+?)\s*$/gmu)].map((match) => (match[1] ?? "").trim());
   if (new Set(names).size !== names.length) {
     throw new Error(`${path}: duplicate Requirement heading`);
   }
@@ -274,7 +270,8 @@ async function assertImportedPlanningMatchesSource(
 
   const sourceByPath = new Map(sourceFiles.map((file) => [file.path, file]));
   for (const manifestFile of provenance.files) {
-    const sourceFile = sourceByPath.get(manifestFile.path)!;
+    const sourceFile = sourceByPath.get(manifestFile.path);
+    if (!sourceFile) throw new Error(`${provenancePath}: planning source tree has no ${manifestFile.path}`);
     if (manifestFile.blob !== sourceFile.blob) {
       throw new Error(`${provenancePath}: Git blob does not match planning source tree ${provenance.source.commit}: ${manifestFile.path}`);
     }
@@ -322,8 +319,7 @@ export async function assertPreparedCourseContext(
       throw new Error(`docs/course/stage-3-transfer.md does not name imported active Change path ${changeRoot}`);
     }
     const tasks = await requireFile(projectRoot, `${changeRoot}/tasks.md`);
-    const pendingTasks = tasks.match(/^- \[ \]/gmu) ?? [];
-    if (pendingTasks.length === 0 || /- \[[xX]\]/u.test(tasks)) {
+    if (!keepsAllTasksPending(tasks)) {
       throw new Error(`${changeRoot}/tasks.md must keep all implementation tasks pending`);
     }
   }

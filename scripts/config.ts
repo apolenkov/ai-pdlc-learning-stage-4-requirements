@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
+import { isGitSha } from "./hashes.js";
 
 export const root = resolve(import.meta.dirname, "..");
 export const lockPath = resolve(root, "services.lock.yaml");
@@ -31,7 +32,7 @@ export async function readLock(projectRoot = root): Promise<ServiceLock> {
   const service = document.services["credit-calculator"];
   const fields: Record<string, unknown> = isRecord(service) ? service : {};
   const { repository, commit, workspace } = fields;
-  if (typeof repository !== "string" || typeof commit !== "string" || !/^[0-9a-f]{40}$/u.test(commit)
+  if (typeof repository !== "string" || typeof commit !== "string" || !isGitSha(commit)
     || typeof workspace !== "string") {
     throw new Error("services.lock.yaml: expected repository, full 40-character commit and workspace");
   }
