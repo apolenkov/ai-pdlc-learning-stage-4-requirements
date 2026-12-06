@@ -15,7 +15,7 @@
 > and moved into place only after that check; an existing OpenSpec Store
 > registration is never replaced without explicit confirmation. `npm ci && npm
 > run check` (Node 26) runs the type check, tests on throwaway Git
-> repositories, skill hashes, strict OpenSpec validation and a secret scan.
+> repositories, skill hashes, strict OpenSpec validation and a privacy scan (host names, forbidden files); secrets in the Git history are searched by the `history-scan` job in CI.
 > [CI](.github/workflows/ci.yml) also bootstraps the published example base
 > against the pinned service, with the example's own scripts and with the
 > current ones. [The architecture overview](docs/architecture/overview.md)

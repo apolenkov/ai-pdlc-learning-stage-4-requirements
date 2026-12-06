@@ -46,7 +46,7 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
 | [`hashes.ts`](../../scripts/hashes.ts) | The one definition of a full Git SHA (40 hex digits) and of a SHA-256 digest (64). |
 | [`install-hooks.ts`](../../scripts/install-hooks.ts) | The npm `prepare` step: points the checkout at `.githooks` only when no hooks path is set, and skips with one line outside a Git work tree. |
 | [`sync-mtp-skills.ts`](../../scripts/sync-mtp-skills.ts) | Installs and verifies the third-party agent skills against a lock with a SHA-256 per file. |
-| [`privacy-scan.ts`](../../scripts/privacy-scan.ts) | Pattern scan of the working tree for secrets, links and key files. |
+| [`privacy-scan.ts`](../../scripts/privacy-scan.ts) | Pattern scan of the working tree for the course host name, symbolic links and key files. |
 | [`entry.ts`](../../scripts/entry.ts), [`order.ts`](../../scripts/order.ts), [`doctor.ts`](../../scripts/doctor.ts) | Entry-point test that survives symlinked paths, locale-independent ordering, tool check. |
 
 ## Design decisions
@@ -98,8 +98,9 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   `bootstrap`, not prevented.
 - The imported working files are compared by Git blob ID; only the source blob
   is hashed with SHA-256.
-- `privacy:scan` matches patterns in the working tree. Secrets in older commits
-  are the job of the `history-scan` job in CI (gitleaks, pinned and verified by
+- `privacy:scan` matches the course host name, symbolic links and key file names
+  in the working tree. Secrets, in the working tree and in older commits, are
+  the job of the `history-scan` job in CI (gitleaks, pinned and verified by
   digest). UTF-16 is read only with a byte order mark.
 - The manifest is validated by hand in `readPlanningProvenance`, with a test
   for each rejection. A schema library would shorten it at the cost of a
