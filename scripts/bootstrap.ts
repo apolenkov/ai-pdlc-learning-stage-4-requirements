@@ -109,8 +109,20 @@ async function removeTemporary(workspace: PreparedWorkspace | undefined): Promis
 export async function publishPreparedWorkspaces(
   workspaces: readonly PreparedWorkspace[],
 ): Promise<void> {
-  for (const workspace of workspaces) {
-    if (workspace.temporary) await rename(workspace.temporary, workspace.destination);
+  const published: Array<Required<PreparedWorkspace>> = [];
+  try {
+    for (const workspace of workspaces) {
+      if (!workspace.temporary) continue;
+      await rename(workspace.temporary, workspace.destination);
+      published.push({ destination: workspace.destination, temporary: workspace.temporary });
+    }
+  } catch (error) {
+    // Two renames cannot be atomic: move what this call published back to its temporary
+    // path, so the caller removes it with the rest and the disk matches the FAIL message.
+    for (const workspace of published.reverse()) {
+      await rename(workspace.destination, workspace.temporary).catch(() => undefined);
+    }
+    throw error;
   }
 }
 
