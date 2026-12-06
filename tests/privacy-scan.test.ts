@@ -69,11 +69,25 @@ test("privacy scan refuses symbolic links, which it cannot follow", async () => 
     await writeFile(resolve(fixture, "notes.md"), "plain text\n");
     await symlink(resolve(fixture, "notes.md"), resolve(fixture, "alias.md"));
     await symlink(tmpdir(), resolve(fixture, "elsewhere"), "dir");
-    // A worktree that links node_modules to a shared copy stays clean: the ignore list covers the link.
-    await symlink(tmpdir(), resolve(fixture, "node_modules"), "dir");
     assert.deepEqual(await scanRepository(fixture), ["symbolic link: alias.md", "symbolic link: elsewhere"]);
   } finally {
     await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+test("privacy scan lets a link through only when Git ignores it", async () => {
+  // A worktree often links node_modules to a shared copy. "node_modules/" names directories only,
+  // so Git would commit that link; "node_modules" without the slash hides it.
+  for (const [pattern, expected] of [["node_modules", []], ["node_modules/", ["symbolic link: node_modules"]]] as const) {
+    const fixture = await mkdtemp(resolve(tmpdir(), "privacy-scan-ignored-"));
+    try {
+      await run("git", ["init", "--quiet", fixture]);
+      await writeFile(resolve(fixture, ".gitignore"), `${pattern}\n`);
+      await symlink(tmpdir(), resolve(fixture, "node_modules"), "dir");
+      assert.deepEqual(await scanRepository(fixture), expected, pattern);
+    } finally {
+      await rm(fixture, { recursive: true, force: true });
+    }
   }
 });
 

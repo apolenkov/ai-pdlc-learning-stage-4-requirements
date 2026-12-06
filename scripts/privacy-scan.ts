@@ -1,8 +1,11 @@
+import { execFile } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
+import { promisify } from "node:util";
 import { root } from "./config.js";
 import { isEntryPoint } from "./entry.js";
 
+const run = promisify(execFile);
 const ignoredDirectories = new Set([".git", ".workspace", "dist", "node_modules"]);
 const forbiddenFiles = [/(^|\/)\.env($|\.)/u, /(^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/u, /\.(?:key|pem|p12|pfx)$/u];
 // Each pattern is assembled from parts so that this file does not match itself.
@@ -22,14 +25,26 @@ type Entries = Readonly<{ files: string[]; symlinks: string[] }>;
 async function collect(directory: string): Promise<Entries> {
   const entries = await readdir(directory, { withFileTypes: true });
   const parts = await Promise.all(entries.map(async (entry): Promise<Entries> => {
-    // A worktree often links node_modules to a shared copy; the ignore list applies to the link as well.
-    if ((entry.isDirectory() || entry.isSymbolicLink()) && ignoredDirectories.has(entry.name)) return { files: [], symlinks: [] };
+    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) return { files: [], symlinks: [] };
     const absolute = resolve(directory, entry.name);
     if (entry.isDirectory()) return collect(absolute);
     if (entry.isSymbolicLink()) return { files: [], symlinks: [absolute] };
     return { files: entry.isFile() ? [absolute] : [], symlinks: [] };
   }));
   return { files: parts.flatMap((part) => part.files), symlinks: parts.flatMap((part) => part.symlinks) };
+}
+
+/**
+ * Whether Git itself ignores the path, so it can never be committed. A pattern such as `node_modules/`
+ * names directories only and does not hide a link of that name. Anything unclear counts as not ignored.
+ */
+async function ignoredByGit(projectRoot: string, path: string): Promise<boolean> {
+  try {
+    await run("git", ["-C", projectRoot, "check-ignore", "--quiet", "--", path]);
+    return true;
+  } catch {
+    return false; // exit 1: not ignored; 128: not a Git checkout
+  }
 }
 
 /** Text of a file, or undefined for binary data. UTF-16 with a byte order mark is decoded: it holds zero bytes. */
@@ -43,8 +58,11 @@ function textOf(content: Buffer): string | undefined {
 export async function scanRepository(projectRoot: string): Promise<string[]> {
   const findings: string[] = [];
   const { files, symlinks } = await collect(projectRoot);
-  // A link is never followed, so what it points to would escape the scan: refuse it.
-  for (const link of symlinks) findings.push(`symbolic link: ${relative(projectRoot, link).replaceAll("\\", "/")}`);
+  // A link is never followed, so what it points to would escape the scan: refuse it unless Git ignores it.
+  for (const link of symlinks) {
+    if (await ignoredByGit(projectRoot, link)) continue;
+    findings.push(`symbolic link: ${relative(projectRoot, link).replaceAll("\\", "/")}`);
+  }
   for (const file of files) {
     const name = relative(projectRoot, file).replaceAll("\\", "/");
     if (forbiddenFiles.some((pattern) => pattern.test(name))) findings.push(`forbidden file: ${name}`);
