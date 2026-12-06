@@ -22,7 +22,8 @@ type Entries = Readonly<{ files: string[]; symlinks: string[] }>;
 async function collect(directory: string): Promise<Entries> {
   const entries = await readdir(directory, { withFileTypes: true });
   const parts = await Promise.all(entries.map(async (entry): Promise<Entries> => {
-    if (entry.isDirectory() && ignoredDirectories.has(entry.name)) return { files: [], symlinks: [] };
+    // A worktree often links node_modules to a shared copy; the ignore list applies to the link as well.
+    if ((entry.isDirectory() || entry.isSymbolicLink()) && ignoredDirectories.has(entry.name)) return { files: [], symlinks: [] };
     const absolute = resolve(directory, entry.name);
     if (entry.isDirectory()) return collect(absolute);
     if (entry.isSymbolicLink()) return { files: [], symlinks: [absolute] };

@@ -44,6 +44,10 @@ test("workspace origin check reads the stored URL, so a url.insteadOf rewrite do
     }
     await assertPinnedWorkspace(lock, fixture, { ...process.env, ...rewrite });
     await rm(globalConfig, { force: true });
+
+    // The explicit environment reaches Git: a config value injected through it changes the answer.
+    const injected = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "remote.origin.url", GIT_CONFIG_VALUE_0: "https://example.invalid/injected.git" };
+    await assert.rejects(assertPinnedWorkspace(lock, fixture, injected), /workspace origin https:\/\/example\.invalid\/injected\.git does not match/);
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }

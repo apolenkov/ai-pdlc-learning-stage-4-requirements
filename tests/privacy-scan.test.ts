@@ -69,6 +69,8 @@ test("privacy scan refuses symbolic links, which it cannot follow", async () => 
     await writeFile(resolve(fixture, "notes.md"), "plain text\n");
     await symlink(resolve(fixture, "notes.md"), resolve(fixture, "alias.md"));
     await symlink(tmpdir(), resolve(fixture, "elsewhere"), "dir");
+    // A worktree that links node_modules to a shared copy stays clean: the ignore list covers the link.
+    await symlink(tmpdir(), resolve(fixture, "node_modules"), "dir");
     assert.deepEqual(await scanRepository(fixture), ["symbolic link: alias.md", "symbolic link: elsewhere"]);
   } finally {
     await rm(fixture, { recursive: true, force: true });
