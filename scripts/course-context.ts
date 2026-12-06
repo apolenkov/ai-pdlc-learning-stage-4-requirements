@@ -1,9 +1,11 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ServiceLock } from "./config.js";
+import { byCodeUnit } from "./order.js";
+import { activeChangeNames, gitBlob, planningTreeFiles, sha256 } from "./planning-tree.js";
+import { isCredentialFreeHttpsUrl } from "./repository-url.js";
 import { assertPinnedWorkspace } from "./workspace.js";
 
 const provenancePath = "docs/course/planning-provenance.json";
@@ -29,13 +31,6 @@ export type PlanningProvenance = Readonly<{
   }>[];
 }>;
 
-type SourceTreeFile = Readonly<{ path: string; blob: string }>;
-
-function compareSourceTreeFiles(left: SourceTreeFile, right: SourceTreeFile): number {
-  return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
-}
-
-const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -71,8 +66,8 @@ export async function readPlanningProvenance(projectRoot: string): Promise<Plann
   }
 
   const { source, imports } = value;
-  if (typeof source.repository !== "string" || !/^https:\/\/\S+$/u.test(source.repository)) {
-    throw new Error(`${provenancePath}: planning source repository must use HTTPS`);
+  if (typeof source.repository !== "string" || !isCredentialFreeHttpsUrl(source.repository)) {
+    throw new Error(`${provenancePath}: planning source repository must be a credential-free HTTPS URL`);
   }
   if (typeof source.commit !== "string" || !/^[0-9a-f]{40}$/u.test(source.commit)) {
     throw new Error(`${provenancePath}: planning source commit must be a full lowercase Git SHA`);
@@ -210,7 +205,7 @@ async function walkFiles(projectRoot: string, rootPath: string): Promise<string[
     const entries = await readdir(resolve(projectRoot, relativeDirectory), { withFileTypes: true }).catch(() => {
       throw new Error(`prepared course context is missing ${relativeDirectory}; ask the organizer to complete the personal import base`);
     });
-    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+    for (const entry of entries.sort((left, right) => byCodeUnit(left.name, right.name))) {
       const relativePath = `${relativeDirectory}/${entry.name}`;
       if (entry.isDirectory()) await visit(relativePath);
       else if (entry.isFile()) files.push(relativePath);
@@ -219,29 +214,6 @@ async function walkFiles(projectRoot: string, rootPath: string): Promise<string[
   };
   await visit(rootPath);
   return files;
-}
-
-async function sourceTreeFiles(sourceWorkspace: string, commit: string): Promise<SourceTreeFile[]> {
-  const { stdout } = await run(
-    "git",
-    ["-C", sourceWorkspace, "ls-tree", "-r", "-z", commit, "--", "openspec/specs", "openspec/changes"],
-    { maxBuffer: 10 * 1024 * 1024 },
-  );
-  return stdout.split("\0").filter(Boolean).map((entry) => {
-    const match = entry.match(/^\d+ blob ([0-9a-f]{40})\t(.+)$/u);
-    if (!match?.[1] || !match[2]) {
-      throw new Error(`planning source tree contains unsupported entry: ${entry}`);
-    }
-    return { blob: match[1], path: match[2] };
-  }).sort(compareSourceTreeFiles);
-}
-
-async function gitBlob(repository: string, blob: string): Promise<Buffer> {
-  const result = await run("git", ["-C", repository, "cat-file", "blob", blob], {
-    encoding: "buffer",
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  return Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.from(result.stdout);
 }
 
 function equalList(actual: readonly string[], expected: readonly string[]): boolean {
@@ -254,11 +226,8 @@ async function assertImportedPlanningMatchesSource(
   provenance: PlanningProvenance,
 ): Promise<void> {
   await assertPinnedWorkspace(provenance.source, sourceWorkspace);
-  const treeFiles = await sourceTreeFiles(sourceWorkspace, provenance.source.commit);
-  const sourceChanges = [...new Set(treeFiles.flatMap(({ path }) => {
-    const match = path.match(/^openspec\/changes\/([^/]+)\//u);
-    return match?.[1] && match[1] !== "archive" ? [match[1]] : [];
-  }))].sort();
+  const treeFiles = await planningTreeFiles(sourceWorkspace, provenance.source.commit);
+  const sourceChanges = activeChangeNames(treeFiles);
   if (!equalList(provenance.imports.activeChanges, sourceChanges)) {
     throw new Error(`${provenancePath}: active Changes do not match planning source tree ${provenance.source.commit}; expected ${sourceChanges.join(", ") || "none"}`);
   }
