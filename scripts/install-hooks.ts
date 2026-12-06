@@ -16,13 +16,35 @@ async function git(projectRoot: string, args: string[], environment: NodeJS.Proc
 }
 
 /**
+ * The environment without the variables that make Git work on some other repository than the one in
+ * `projectRoot` (GIT_DIR, GIT_WORK_TREE and the like, which a Git hook or a script hands down).
+ * GIT_CONFIG_* stays: it is how a user sets options for a single command.
+ */
+async function withoutInheritedRepository(environment: NodeJS.ProcessEnv): Promise<NodeJS.ProcessEnv> {
+  const { stdout } = await run("git", ["rev-parse", "--local-env-vars"], { env: environment });
+  const cleaned = { ...environment };
+  for (const name of stdout.split("\n")) {
+    if (name && !name.startsWith("GIT_CONFIG")) delete cleaned[name];
+  }
+  return cleaned;
+}
+
+/**
  * Points the checkout at the project hooks in `.githooks` (the pre-push hook runs `npm run check`).
  * A hooks path the user already chose, locally or globally, is kept, and so is a directory that is not
- * itself the top of a Git checkout. The npm `prepare` step must never fail an install.
+ * itself the top of a Git work tree. The npm `prepare` step must never fail an install.
  */
-export async function installHooks(projectRoot: string, environment: NodeJS.ProcessEnv = process.env): Promise<string> {
+export async function installHooks(projectRoot: string, inherited: NodeJS.ProcessEnv = process.env): Promise<string> {
+  let environment: NodeJS.ProcessEnv;
+  try {
+    environment = await withoutInheritedRepository(inherited);
+  } catch {
+    return "hooks: skipped, Git is not available";
+  }
+  if ((await git(projectRoot, ["rev-parse", "--is-inside-work-tree"], environment)) !== "true") {
+    return "hooks: skipped, this is not a Git checkout";
+  }
   const prefix = await git(projectRoot, ["rev-parse", "--show-prefix"], environment);
-  if (prefix === undefined) return "hooks: skipped, this is not a Git checkout";
   if (prefix !== "") return "hooks: skipped, this directory is inside another Git checkout";
   const current = await git(projectRoot, ["config", "--get", "core.hooksPath"], environment);
   if (current === hooksDirectory) return `hooks: already using ${hooksDirectory}`;

@@ -9,12 +9,21 @@ import { installHooks } from "../scripts/install-hooks.js";
 
 const run = promisify(execFile);
 
+/** The machine's environment without the variables that point Git at a repository (GIT_DIR and the like). */
+async function neutralEnvironment(): Promise<NodeJS.ProcessEnv> {
+  const environment = { ...process.env };
+  for (const name of (await run("git", ["rev-parse", "--local-env-vars"])).stdout.split("\n")) {
+    if (name && !name.startsWith("GIT_CONFIG")) delete environment[name];
+  }
+  return environment;
+}
+
 /** A fresh directory, a Git configuration of its own, and none of the machine's. */
 async function withDirectory(body: (directory: string, environment: NodeJS.ProcessEnv, globalConfig: string) => Promise<void>): Promise<void> {
   const directory = await mkdtemp(resolve(tmpdir(), "meta-hooks-"));
   const globalConfig = resolve(directory, "global.gitconfig");
   await writeFile(globalConfig, "");
-  const environment = { ...process.env, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: directory };
+  const environment = { ...(await neutralEnvironment()), GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: directory };
   try {
     await body(resolve(directory, "project"), environment, globalConfig);
   } finally {
@@ -65,5 +74,25 @@ test("a directory that is not the top of a Git checkout is skipped without an er
     await run("git", ["init", "--quiet", outer], { env: environment });
     assert.match(await installHooks(inner, environment), /inside another Git checkout/u);
     assert.equal(await hooksPath(outer, environment), "");
+  });
+});
+
+test("a repository named by an inherited GIT_DIR is not touched, and a bare repository is skipped", async () => {
+  await withDirectory(async (project, environment) => {
+    const other = resolve(project, "..", "other");
+    const bare = resolve(project, "..", "bare.git");
+    await mkdir(project);
+    await mkdir(other);
+    await run("git", ["init", "--quiet", project], { env: environment });
+    await run("git", ["init", "--quiet", other], { env: environment });
+    await run("git", ["init", "--quiet", "--bare", bare], { env: environment });
+
+    const inherited = { ...environment, GIT_DIR: resolve(other, ".git"), GIT_WORK_TREE: other };
+    assert.match(await installHooks(project, inherited), /pre-push now runs from \.githooks/u);
+    assert.equal(await hooksPath(project, environment), ".githooks");
+    assert.equal(await hooksPath(other, environment), "");
+
+    assert.match(await installHooks(bare, environment), /not a Git checkout/u);
+    assert.equal(await hooksPath(bare, environment), "");
   });
 });
