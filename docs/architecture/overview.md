@@ -1,0 +1,104 @@
+# Architecture overview
+
+This repository is the product meta repository for steps 4 and 5 of the
+[AI PDLC Learning](https://apolenkov.github.io/ai-pdlc-learning/) course. A
+learner works on requirements in an OpenSpec Store; the service code is a
+read-only snapshot beside it. The TypeScript in [`scripts/`](../../scripts)
+has one job. It hands the learner a base that is provably the planning work and
+service code the course names. When the base is not that, it stops.
+
+## The chain of trust
+
+```text
+ organizer, once                          learner, on every `npm run bootstrap`
+
+ planning repo @ full SHA                 learner fork, branch course/<login>/stage-4-import-base
+   openspec/specs, openspec/changes         docs/course/planning-provenance.json   (path, Git blob, SHA-256 per file)
+        |                                   services.lock.yaml                     (service repository + full SHA)
+        | prepare-course-import stage            |
+        v                                        |-- the meta checkout is clean
+ openspec/ + planning-provenance.json            |-- the Store registered under the expected ID points here
+        |                                        v
+        | prepare-course-import verify    clone planning and service at the pinned SHAs
+        v                                 into a staging folder next to the target
+ import-base branch, published                   |
+                                                 |-- HEAD equals the SHA, tree is clean, origin equals the pinned URL
+                                                 |-- imported files equal the planning tree: nothing missing, nothing
+                                                 |   extra, blob ID and SHA-256 per file, every task still open
+                                                 v
+                                          rename into .workspace/   (only after every check passed)
+```
+
+Every arrow that can fail stops with a message that names the file or SHA. No
+step repairs anything: an existing registration, a dirty snapshot or a moved pin
+is reported and left as it is.
+
+## Modules
+
+| File | Job |
+| --- | --- |
+| [`bootstrap.ts`](../../scripts/bootstrap.ts) | Learner entry point. Checks the meta checkout and the Store registration, stages both snapshots, verifies them, then publishes them. |
+| [`course-context.ts`](../../scripts/course-context.ts) | The contract between the course documents and the data: planning manifest reader, traceability table, transfer record, file-by-file comparison with the planning commit. |
+| [`prepare-course-import.ts`](../../scripts/prepare-course-import.ts) | Organizer commands `stage` and `verify`: build the manifest from a planning commit and re-check a prepared base against it. |
+| [`planning-tree.ts`](../../scripts/planning-tree.ts) | The one list of planning files, shared by stage and verify. Accepts regular files only. |
+| [`workspace.ts`](../../scripts/workspace.ts) | Checks one snapshot: pinned HEAD, clean tree, stored origin URL. |
+| [`config.ts`](../../scripts/config.ts), [`repository-url.ts`](../../scripts/repository-url.ts) | Reads `services.lock.yaml`; accepts only credential-free HTTPS URLs. |
+| [`sync-mtp-skills.ts`](../../scripts/sync-mtp-skills.ts) | Installs and verifies the third-party agent skills against a lock with a SHA-256 per file. |
+| [`privacy-scan.ts`](../../scripts/privacy-scan.ts) | Pattern scan of the working tree for secrets, links and key files. |
+| [`entry.ts`](../../scripts/entry.ts), [`order.ts`](../../scripts/order.ts), [`doctor.ts`](../../scripts/doctor.ts) | Entry-point test that survives symlinked paths, locale-independent ordering, tool check. |
+
+## Design decisions
+
+- **Full SHAs only.** Pins are 40-character commit IDs in `services.lock.yaml`
+  and the manifest. A branch or tag can move; a SHA names one tree.
+- **Stop, do not repair.** Each mismatch is an error with the offending path.
+  Silent repair would hide the moved pin or the local edit the learner needs to
+  know about.
+- **Stage, check, rename.** Snapshots are cloned into a sibling folder
+  (`mkdtemp`) and renamed into `.workspace/` only after all checks pass. A
+  failure removes the staging folder, so `.workspace/` never holds a half-built
+  snapshot. A snapshot that is already in place is re-verified, not replaced.
+- **Regular files only.** `planning-tree.ts` accepts Git mode `100644` and
+  refuses symlinks, executables and submodules, so an import cannot smuggle a
+  link or a program into a Store. The same list serves `stage` and `verify`.
+- **Two hashes per file.** The Git blob ID ties a file to the planning commit's
+  tree. It is compared with the imported file through `git hash-object --path`,
+  which also accepts a checkout normalised by `core.autocrlf`. The SHA-256 is
+  computed over the source blob's bytes and does not depend on Git's object
+  hash.
+- **Stored origin URL.** Origin is read with `git config --get remote.origin.url`.
+  `git remote get-url` applies the user's `url.<base>.insteadOf` rules, so a
+  machine that rewrites HTTPS to SSH would reject a correct checkout.
+- **One environment per run.** `bootstrap` passes its environment to the clone,
+  fetch, checkout and snapshot checks, which is how the tests point a run at
+  local repositories.
+- **Tests use real Git.** Fixtures are throwaway repositories. The fork fallback
+  in the README is extracted and executed by
+  [`fork-fallback.test.ts`](../../tests/fork-fallback.test.ts) with the machine's
+  Git config switched off: a right SHA, a wrong SHA and a branch that already
+  exists.
+- **Route text is pinned on purpose.** The learner and the agent follow README
+  and `AGENTS.md` literally, so tests fix their commands, paths, branch names
+  and stop conditions. The policy and its cost are in
+  [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+
+## Known limits
+
+- `.workspace/` is read-only by convention. A local edit is caught at the next
+  `bootstrap`, not prevented.
+- The imported working files are compared by Git blob ID; only the source blob
+  is hashed with SHA-256.
+- `privacy:scan` matches patterns in the working tree. Secrets in older commits
+  are the job of the `history-scan` job in CI (gitleaks, pinned and verified by
+  digest). UTF-16 is read only with a byte order mark.
+- The manifest is validated by hand in `readPlanningProvenance`, with a test
+  for each rejection. A schema library would shorten it at the cost of a
+  dependency.
+- The traceability table is parsed from a Markdown table whose header is in
+  Russian, because that is the document the learner edits.
+
+## Where to start reading
+
+1. [`scripts/bootstrap.ts`](../../scripts/bootstrap.ts): the whole flow in one file.
+2. [`scripts/course-context.ts`](../../scripts/course-context.ts): what "prepared" means.
+3. [`tests/fork-fallback.test.ts`](../../tests/fork-fallback.test.ts): a document block run as a test.
