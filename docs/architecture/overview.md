@@ -29,9 +29,9 @@ service code the course names. When the base is not that, it stops.
                                           rename into .workspace/   (only after every check passed)
 ```
 
-Every arrow that can fail stops with a message that names the file or SHA. No
-step repairs anything: an existing registration, a dirty snapshot or a moved pin
-is reported and left as it is.
+Every step that can fail stops with a message that says what did not match,
+usually with the path or the SHA. No step repairs anything: an existing
+registration, a dirty snapshot or a moved pin is reported and left as it is.
 
 ## Modules
 
@@ -51,16 +51,20 @@ is reported and left as it is.
 
 - **Full SHAs only.** Pins are 40-character commit IDs in `services.lock.yaml`
   and the manifest. A branch or tag can move; a SHA names one tree.
-- **Stop, do not repair.** Each mismatch is an error with the offending path.
+- **Stop, do not repair.** Each mismatch is an error that says what differs.
   Silent repair would hide the moved pin or the local edit the learner needs to
   know about.
-- **Stage, check, rename.** Snapshots are cloned into a sibling folder
-  (`mkdtemp`) and renamed into `.workspace/` only after all checks pass. A
-  failure removes the staging folder, so `.workspace/` never holds a half-built
-  snapshot. A snapshot that is already in place is re-verified, not replaced.
+- **Stage, check, rename.** Each snapshot is cloned into a staging folder made
+  with `mkdtemp` beside its target and renamed into place only after all checks
+  pass. A failure removes the staging folder, so no half-built snapshot sits at
+  the target path. A process that is killed can leave a staging folder behind;
+  the next run ignores it. A snapshot that is already in place is re-verified,
+  not replaced.
 - **Regular files only.** `planning-tree.ts` accepts Git mode `100644` and
-  refuses symlinks, executables and submodules, so an import cannot smuggle a
-  link or a program into a Store. The same list serves `stage` and `verify`.
+  refuses symlinks, executables and submodules in the planning source. The same
+  list serves `stage` and `verify`. The imported copy is compared with that
+  list by content, and the check lists regular files only; it does not read the
+  mode of the imported files.
 - **Two hashes per file.** The Git blob ID ties a file to the planning commit's
   tree. It is compared with the imported file through `git hash-object --path`,
   which also accepts a checkout normalised by `core.autocrlf`. The SHA-256 is
@@ -69,9 +73,10 @@ is reported and left as it is.
 - **Stored origin URL.** Origin is read with `git config --get remote.origin.url`.
   `git remote get-url` applies the user's `url.<base>.insteadOf` rules, so a
   machine that rewrites HTTPS to SSH would reject a correct checkout.
-- **One environment per run.** `bootstrap` passes its environment to the clone,
-  fetch, checkout and snapshot checks, which is how the tests point a run at
-  local repositories.
+- **One environment for the network steps.** `bootstrap` passes its environment to
+  the clone, fetch, checkout and `workspace.ts` checks, which is how the tests
+  point a run at local repositories. The reads of the planning tree
+  (`ls-tree`, `cat-file`, `hash-object`) use the process environment.
 - **Tests use real Git.** Fixtures are throwaway repositories. The fork fallback
   in the README is extracted and executed by
   [`fork-fallback.test.ts`](../../tests/fork-fallback.test.ts) with the machine's
