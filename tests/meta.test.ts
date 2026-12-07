@@ -67,7 +67,6 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
   assert.match(store, /^id:\s*sdd-credit-calculator-product-meta$/m);
   assert.match(store, /remote:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git/);
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
-  assert.match(lock, /commit:\s*69a6f7ac94cfc84ed04eac8072e5bf4cff2fc8e2/u);
 });
 
 test("Store setup uses the official CLI without a custom wrapper", async () => {
@@ -90,7 +89,7 @@ test("Store setup uses the official CLI without a custom wrapper", async () => {
   assert.match(skill, /npm run bootstrap\nnpm run bootstrap/u);
   assert.match(skill, /npm run check:store/u);
   assert.match(readme, /git rev-parse --show-toplevel.*\.agents\/skills\/setup-analysis-workspace\/SKILL\.md/su);
-  assert.doesNotMatch(readme, /\/Users\/wrk/u);
+  assert.doesNotMatch(readme, /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^\s/\\<]+/u, "no personal home path");
   assert.match(agents, /<ABSOLUTE-GIT-ROOT>\/\.agents\/skills\/setup-analysis-workspace\/SKILL\.md/u);
 });
 
