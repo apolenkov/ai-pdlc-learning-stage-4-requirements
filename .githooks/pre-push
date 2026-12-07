@@ -2,4 +2,11 @@
 set -eu
 # Tests create separate repositories and must not inherit the hook's Git context.
 unset $(git rev-parse --local-env-vars)
+# Look for secrets before anything leaves this machine. CI scans the history again.
+# `gitleaks git` appeared in 8.19: an older or a missing program only warns.
+if gitleaks git --help >/dev/null 2>&1; then
+  npm run secrets:scan
+else
+  echo "pre-push: no gitleaks 8.19 or newer, secrets were not scanned before this push" >&2
+fi
 npm run check

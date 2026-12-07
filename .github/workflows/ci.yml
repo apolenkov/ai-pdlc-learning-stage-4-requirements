@@ -1,8 +1,9 @@
 name: CI
 
-# Three gates. `check` is the local pre-push gate on every pull request and main
-# commit. `history-scan` looks for secrets in every commit; `check` runs no secret
-# scan. `example-import` repeats the organizer acceptance (docs/organizer-stage-4.md,
+# Three gates. `check` runs the local `npm run check` on every pull request and main
+# commit. `history-scan` looks for secrets in every commit, as the pre-push hook does
+# when gitleaks 8.19 or newer is installed; `check` itself runs no secret scan.
+# `example-import` repeats the organizer acceptance (docs/organizer-stage-4.md,
 # section 4) on the published example base: it clones the planning source and the
 # service at their pinned commits, so a lost or moved pin fails here first. It runs
 # twice: with the scripts the example was published with, which a learner gets, and

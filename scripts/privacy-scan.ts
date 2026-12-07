@@ -8,7 +8,7 @@ import { isEntryPoint } from "./entry.js";
 const run = promisify(execFile);
 const ignoredDirectories = new Set([".git", ".workspace", "dist", "node_modules"]);
 const forbiddenFiles = [/(^|\/)\.env($|\.)/u, /(^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/u, /\.(?:key|pem|p12|pfx)$/u];
-// Secrets are not searched here: gitleaks does that (the `history-scan` job in CI). Left is the rule
+// Secrets are not searched here: gitleaks does that (the pre-push hook and the `history-scan` CI job). Left is the rule
 // only this course has. The pattern is assembled from parts so that this file does not match itself.
 const sensitivePatterns = [
   { label: "host name under the example domain corp-example.com", pattern: new RegExp("\\b[a-z0-9.-]+\\." + "corp-example" + "\\.com\\b", "iu") },
