@@ -19,6 +19,7 @@
     "lint": "biome lint",
     "openspec:validate": "openspec validate --all --strict --no-interactive",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
+    "secrets:scan": "gitleaks git --redact --no-banner --exit-code 1 .",
     "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
     "prepare": "tsx scripts/install-hooks.ts"
