@@ -1,9 +1,9 @@
 import { execFile } from "node:child_process";
-import { access, mkdir, realpath, rename, rm } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
 import { readLock, root } from "./config.js";
+import { isEntryPoint } from "./entry.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
@@ -88,17 +88,22 @@ async function preparePinnedWorkspace(
   }
 
   await mkdir(dirname(destination), { recursive: true });
-  const temporary = resolve(dirname(destination), `.${basename(destination)}.setup-${process.pid}`);
+  const temporary = await mkdtemp(resolve(dirname(destination), `.${basename(destination)}.setup-`));
   try {
     await command("git", ["clone", "--filter=blob:none", "--no-checkout", source.repository, temporary], projectRoot, environment);
     await command("git", ["-C", temporary, "fetch", "--depth", "1", "origin", source.commit], projectRoot, environment);
     await command("git", ["-C", temporary, "cat-file", "-e", `${source.commit}^{commit}`], projectRoot, environment);
+  } catch (error) {
+    await rm(temporary, { recursive: true, force: true });
+    throw new Error(`pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`);
+  }
+  try {
     await command("git", ["-C", temporary, "checkout", "--detach", source.commit], projectRoot, environment);
     await assertPinnedWorkspace(source, temporary);
     return { destination, temporary };
   } catch (error) {
     await rm(temporary, { recursive: true, force: true });
-    throw new Error(`pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
   }
 }
 
@@ -146,7 +151,6 @@ async function main(): Promise<void> {
   }
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   await main();
 }

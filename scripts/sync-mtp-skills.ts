@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "./entry.js";
+import { byCodeUnit } from "./order.js";
 
 const run = promisify(execFile);
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -42,7 +44,7 @@ const listFiles = async (directory: string): Promise<string[]> => {
   const result: string[] = [];
   const visit = async (current: string): Promise<void> => {
     const entries = await readdir(current, { withFileTypes: true });
-    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+    for (const entry of entries.sort((left, right) => byCodeUnit(left.name, right.name))) {
       const path = resolve(current, entry.name);
       if (entry.isDirectory()) await visit(path);
       else if (entry.isFile()) result.push(path);
@@ -87,7 +89,7 @@ export const buildLock = async (checkout: string, commit: string): Promise<MtpLo
       "grill-with-docs": ["grilling", "domain-modeling"],
     },
     excludedSkills: ["to-spec"],
-    files: files.sort((left, right) => left.localPath.localeCompare(right.localPath)),
+    files: files.sort((left, right) => byCodeUnit(left.localPath, right.localPath)),
   };
 };
 
@@ -166,7 +168,7 @@ const sync = async (mode: "install" | "update" | "check", updateSha?: string): P
   }
 };
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   try {
     const command = process.argv[2] ?? "install";
     if (command !== "install" && command !== "update" && command !== "check") throw new Error(`unknown command: ${command}`);

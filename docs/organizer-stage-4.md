@@ -185,8 +185,9 @@ SERVICE_SHA=<SERVICE_SHA>
 REVIEW_REFERENCE=<REVIEW_REFERENCE>
 ```
 
-Ученик открывает `<META_REPOSITORY_URL>` в GitLab и создаёт fork в своё личное
-пространство — GitLab копирует все ветки. Затем он
+Ученик открывает `<META_REPOSITORY_URL>` и создаёт fork в своё личное
+пространство со всеми ветками: на GitHub — сняв флажок **Copy the main branch
+only**, в GitLab fork копирует все ветки сам. Затем он
 клонирует `<IMPORT_BASE_BRANCH>` из своего fork в каноническую папку
 `ai-pdlc-learning-stage-4-requirements`, сверяет `<IMPORT_BASE_SHA>`,
 открывает папку в VS Code и вызывает project skill `setup-analysis-workspace`
