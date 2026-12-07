@@ -1,24 +1,27 @@
 import { execFile } from "node:child_process";
-import { access, mkdir, realpath, rename, rm } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { access, mkdir, mkdtemp, realpath, rename, rm } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { promisify } from "node:util";
 import { readLock, root } from "./config.js";
+import { isEntryPoint } from "./entry.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
 } from "./course-context.js";
 import { assertPinnedWorkspace } from "./workspace.js";
 
+// The Store this checkout must be registered under. The id is a fixed expectation, not read from the file it
+// is compared with; tests/meta.test.ts checks that .openspec-store/store.yaml declares the same id.
+export const storeId = "sdd-credit-calculator-product-meta";
+
 const run = promisify(execFile);
-const storeId = "sdd-credit-calculator-product-meta";
 
 interface StoreList {
   stores?: Array<{ id?: string; root?: string }>;
 }
 
 type PinnedSource = Readonly<{ repository: string; commit: string; workspace: string }>;
-type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
+export type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
 
 const exists = async (path: string) => access(path).then(() => true).catch(() => false);
 
@@ -60,13 +63,14 @@ export async function assertExpectedStoreRegistration(
   }
 
   const registered = parsed.stores?.find((store) => store.id === storeId);
-  if (!registered?.root) {
+  const registeredPath = registered?.root;
+  if (!registeredPath) {
     throw new Error(`Store ${storeId} is not registered; ask the organizer to prepare it instead of registering it from the analyst workflow`);
   }
 
   const [expectedRoot, registeredRoot] = await Promise.all([
     realpath(projectRoot),
-    realpath(registered.root).catch(() => resolve(registered.root!)),
+    realpath(registeredPath).catch(() => resolve(registeredPath)),
   ]);
   if (registeredRoot !== expectedRoot) {
     throw new Error(`Store ${storeId} points to ${registeredRoot}, expected ${expectedRoot}; do not replace the other registration automatically`);
@@ -80,7 +84,7 @@ async function preparePinnedWorkspace(
 ): Promise<PreparedWorkspace> {
   const destination = resolve(projectRoot, source.workspace);
   if (await exists(resolve(destination, ".git"))) {
-    await assertPinnedWorkspace(source, destination);
+    await assertPinnedWorkspace(source, destination, environment);
     return { destination };
   }
   if (await exists(destination)) {
@@ -88,17 +92,22 @@ async function preparePinnedWorkspace(
   }
 
   await mkdir(dirname(destination), { recursive: true });
-  const temporary = resolve(dirname(destination), `.${basename(destination)}.setup-${process.pid}`);
+  const temporary = await mkdtemp(resolve(dirname(destination), `.${basename(destination)}.setup-`));
   try {
     await command("git", ["clone", "--filter=blob:none", "--no-checkout", source.repository, temporary], projectRoot, environment);
     await command("git", ["-C", temporary, "fetch", "--depth", "1", "origin", source.commit], projectRoot, environment);
     await command("git", ["-C", temporary, "cat-file", "-e", `${source.commit}^{commit}`], projectRoot, environment);
-    await command("git", ["-C", temporary, "checkout", "--detach", source.commit], projectRoot, environment);
-    await assertPinnedWorkspace(source, temporary);
-    return { destination, temporary };
   } catch (error) {
     await rm(temporary, { recursive: true, force: true });
     throw new Error(`pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`);
+  }
+  try {
+    await command("git", ["-C", temporary, "checkout", "--detach", source.commit], projectRoot, environment);
+    await assertPinnedWorkspace(source, temporary, environment);
+    return { destination, temporary };
+  } catch (error) {
+    await rm(temporary, { recursive: true, force: true });
+    throw error;
   }
 }
 
@@ -106,8 +115,24 @@ async function removeTemporary(workspace: PreparedWorkspace | undefined): Promis
   if (workspace?.temporary) await rm(workspace.temporary, { recursive: true, force: true });
 }
 
-async function publishPreparedWorkspace(workspace: PreparedWorkspace): Promise<void> {
-  if (workspace.temporary) await rename(workspace.temporary, workspace.destination);
+export async function publishPreparedWorkspaces(
+  workspaces: readonly PreparedWorkspace[],
+): Promise<void> {
+  const published: Array<Required<PreparedWorkspace>> = [];
+  try {
+    for (const workspace of workspaces) {
+      if (!workspace.temporary) continue;
+      await rename(workspace.temporary, workspace.destination);
+      published.push({ destination: workspace.destination, temporary: workspace.temporary });
+    }
+  } catch (error) {
+    // Two renames cannot be atomic: move what this call published back to its temporary
+    // path, so the caller removes it with the rest and the disk matches the FAIL message.
+    for (const workspace of published.reverse()) {
+      await rename(workspace.destination, workspace.temporary).catch(() => undefined);
+    }
+    throw error;
+  }
 }
 
 export async function bootstrap(
@@ -124,9 +149,8 @@ export async function bootstrap(
   try {
     planningWorkspace = await preparePinnedWorkspace(projectRoot, provenance.source, environment);
     serviceWorkspace = await preparePinnedWorkspace(projectRoot, lock, environment);
-    await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance);
-    await publishPreparedWorkspace(planningWorkspace);
-    await publishPreparedWorkspace(serviceWorkspace);
+    await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance, environment);
+    await publishPreparedWorkspaces([planningWorkspace, serviceWorkspace]);
   } catch (error) {
     await Promise.all([removeTemporary(planningWorkspace), removeTemporary(serviceWorkspace)]);
     throw error;
@@ -146,7 +170,6 @@ async function main(): Promise<void> {
   }
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   await main();
 }

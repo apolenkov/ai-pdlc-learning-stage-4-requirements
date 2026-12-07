@@ -3,6 +3,9 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "allowScripts": {
     "esbuild": true
   },
@@ -13,16 +16,20 @@
     "skills:update": "tsx scripts/sync-mtp-skills.ts update",
     "skills:check": "tsx scripts/sync-mtp-skills.ts check",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
     "openspec:validate": "openspec validate --all --strict --no-interactive",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
+    "secrets:scan": "gitleaks git --redact --no-banner --verbose --exit-code 1 .",
     "test": "tsx --test tests/*.test.ts",
-    "check": "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
-    "prepare": "git config core.hooksPath .githooks"
+    "check": "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
+    "prepare": "tsx scripts/install-hooks.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@fission-ai/openspec": "2.3.0",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1"
   }
 }

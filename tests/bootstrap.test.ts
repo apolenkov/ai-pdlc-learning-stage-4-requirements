@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { test } from "node:test";
 import { bootstrap } from "../scripts/bootstrap.js";
+import { byCodeUnit } from "../scripts/order.js";
 
 const run = promisify(execFile);
 const planningUrl = "https://example.invalid/course-planning.git";
@@ -87,7 +88,7 @@ async function planningFiles(repository: string, commit: string): Promise<Array<
       sha256: createHash("sha256").update(content).digest("hex"),
     });
   }
-  return files.sort((left, right) => left.path.localeCompare(right.path));
+  return files.sort((left, right) => byCodeUnit(left.path, right.path));
 }
 
 async function createMetaFixture(

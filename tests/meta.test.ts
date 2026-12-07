@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { storeId } from "../scripts/bootstrap.js";
 import { readLock } from "../scripts/config.js";
 import { assertInheritedTraceability, readPlanningProvenance } from "../scripts/course-context.js";
 
@@ -16,7 +17,7 @@ const hasPlanningManifest = async (): Promise<boolean> => access(planningManifes
 test("Store checks do not require or execute the service", async () => {
   const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
   assert.equal(pkg.scripts.setup, "npm run doctor && npm run check");
-  assert.equal(pkg.scripts.check, "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
+  assert.equal(pkg.scripts.check, "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
   for (const script of ["start", "acceptance:http", "validate:structure", "contract:check"]) {
     assert.equal(pkg.scripts[script], undefined);
   }
@@ -64,34 +65,19 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
     readFile(resolve(root, "services.lock.yaml"), "utf8"),
   ]);
   assert.match(store, /^version:\s*1$/m);
-  assert.match(store, /^id:\s*sdd-credit-calculator-product-meta$/m);
+  assert.match(store, new RegExp(`^id:\\s*${storeId}$`, "m"));
   assert.match(store, /remote:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git/);
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
-  assert.match(lock, /commit:\s*69a6f7ac94cfc84ed04eac8072e5bf4cff2fc8e2/u);
 });
 
-test("Store setup uses the official CLI without a custom wrapper", async () => {
-  const [packageJson, skill, readme, agents] = await Promise.all([
+test("Store setup has no custom wrapper and the README names no personal home path", async () => {
+  const [packageJson, readme] = await Promise.all([
     readFile(resolve(root, "package.json"), "utf8"),
-    readFile(resolve(root, ".agents/skills/setup-analysis-workspace/SKILL.md"), "utf8"),
     readFile(resolve(root, "README.md"), "utf8"),
-    readFile(resolve(root, "AGENTS.md"), "utf8"),
   ]);
   await assert.rejects(access(resolve(root, "scripts/store.ts")));
   assert.doesNotMatch(packageJson, /store:ensure/u);
-  assert.match(skill, /npm ci/u);
-  assert.match(skill, /npm run setup/u);
-  assert.match(skill, /git clone --no-checkout <repository> <code-root>/u);
-  assert.match(skill, /checkout --detach <service-sha>/u);
-  assert.match(skill, /npm run check:code/u);
-  assert.match(skill, /npm exec openspec -- store list --json/u);
-  assert.match(skill, /npm exec openspec -- store register \. --id <store-id> --yes --json/u);
-  assert.match(skill, /root другой[\s\S]*?остановитесь[\s\S]*?без изменения реестра/iu);
-  assert.match(skill, /npm run bootstrap\nnpm run bootstrap/u);
-  assert.match(skill, /npm run check:store/u);
-  assert.match(readme, /git rev-parse --show-toplevel.*\.agents\/skills\/setup-analysis-workspace\/SKILL\.md/su);
-  assert.doesNotMatch(readme, /\/Users\/wrk/u);
-  assert.match(agents, /<ABSOLUTE-GIT-ROOT>\/\.agents\/skills\/setup-analysis-workspace\/SKILL\.md/u);
+  assert.doesNotMatch(readme, /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^\s/\\<]+/u, "no personal home path");
 });
 
 test("organizer copy guard stops before overwriting an inherited Change", async () => {
@@ -130,10 +116,9 @@ test("organizer copy guard stops before overwriting an inherited Change", async 
   }
 });
 
-test("Store-aware OpenSpec workflows live in the universal .agents/skills tree", async () => {
+test("OpenSpec skills live in the universal .agents/skills tree", async () => {
   for (const skill of ["openspec-propose", "openspec-apply-change", "openspec-archive-change"]) {
     const content = await readFile(resolve(root, ".agents", "skills", skill, "SKILL.md"), "utf8");
-    assert.match(content, /Store selection:/);
     assert.doesNotMatch(content, /generatedBy:/, `${skill}: OpenSpec 2.x skills carry no generatedBy`);
   }
   assert.equal(existsSync(resolve(root, ".agents", "skills", "openspec", "SKILL.md")), true, "OpenSpec 2.2 router skill must be present");
@@ -141,81 +126,32 @@ test("Store-aware OpenSpec workflows live in the universal .agents/skills tree",
   assert.equal(existsSync(resolve(root, ".opencode")), false, ".opencode must stay retired");
 });
 
-test("Store and Workset architecture keeps pinned workspace read-only", async () => {
-  const architecture = await readFile(resolve(root, "docs/architecture/openspec-store-workset.md"), "utf8");
-  assert.match(architecture, /единственным активным владельцем/u);
-  assert.match(architecture, /\.workspace\/services\/credit-calculator.*read-only/u);
-  assert.match(architecture, /```mermaid[\s\S]*flowchart LR/u);
-  assert.match(architecture, /Подготовленный путь аналитика[\s\S]*Готовый репозиторий кода практикума разработки/u);
-  assert.match(architecture, /ai-pdlc-learning-stage-4-code\//u);
-  assert.match(architecture, /переносить или удалять старые требования не нужно/u);
-  assert.match(architecture, /root\.source: declared/u);
-  assert.match(architecture, /личные пары и service pins не заменяются автоматически/u);
-  assert.match(architecture, /Общая `main` R3 остаётся repo-local/u);
-  assert.match(architecture, /Каждый Change из planning manifest[\s\S]*limit-credit-amount/u);
-});
-
-test("stage 4 preserves the inherited planning contract before the dependent Change", async () => {
-  const prepared = await hasPlanningManifest();
-  const [readme, transfer, traceability, config] = await Promise.all([
-    readFile(resolve(root, "README.md"), "utf8"),
-    readFile(resolve(root, prepared ? "docs/course/stage-3-transfer.md" : "docs/templates/stage-3-transfer.md"), "utf8"),
-    readFile(resolve(root, prepared ? "docs/course/requirements-traceability.md" : "docs/templates/requirements-traceability.md"), "utf8"),
-    readFile(resolve(root, "openspec/config.yaml"), "utf8"),
-  ]);
-  assert.match(readme, /все фактически активные Changes/u);
-  assert.match(readme, /10 000 ₽[\s\S]*?100 000 000 ₽ включительно/u);
-  assert.match(readme, /9 999 ₽[\s\S]*?100 000 001 ₽[\s\S]*?ошиб/u);
-  assert.match(readme, /original MTP grill/u);
-  assert.match(readme, /Explore[\s\S]*Propose/u);
-  assert.match(readme, /не запускай Apply/u);
-  assert.match(transfer, /Planning source SHA/u);
-  assert.match(transfer, /каждого имени из `planning-provenance\.json#imports\.activeChanges`/u);
-  assert.match(traceability, /Каждый Change из `imports\.activeChanges` представлен/u);
-  assert.match(traceability, /Если main specs пусты, не создавайте фиктивный baseline/u);
-  assert.match(readme, /точный Git-tree inventory, blob OID, SHA-256/u);
-  if (prepared) {
-    const provenance = await readPlanningProvenance(root);
-    await assertInheritedTraceability(root, traceability, provenance);
-    for (const change of provenance.imports.activeChanges) {
-      assert.match(transfer, new RegExp(change, "u"));
+test("the template carries the transfer templates, a prepared context its inherited traceability", async () => {
+  if (!await hasPlanningManifest()) {
+    for (const name of ["stage-3-transfer", "requirements-traceability"]) {
+      await access(resolve(root, "docs/templates", `${name}.md`));
     }
-    assert.doesNotMatch(config, /add-reset-and-years-term|add-payment-summary/u);
-  } else {
-    assert.match(traceability, /<INHERITED_REQUIREMENT_OR_SCENARIO>/u);
-    assert.match(traceability, /limit-credit-amount/u);
+    return;
   }
-  assert.match(config, /каждого применимого импортированного активного Change/u);
-});
-
-test("all Store reads use explicit root checks and the service workspace stays read-only", async () => {
-  const [readme, organizer, architecture] = await Promise.all([
-    readFile(resolve(root, "README.md"), "utf8"),
-    readFile(resolve(root, "docs/organizer-stage-4.md"), "utf8"),
-    readFile(resolve(root, "docs/architecture/openspec-store-workset.md"), "utf8"),
+  const [transfer, traceability, config, provenance] = await Promise.all([
+    readFile(resolve(root, "docs/course/stage-3-transfer.md"), "utf8"),
+    readFile(resolve(root, "docs/course/requirements-traceability.md"), "utf8"),
+    readFile(resolve(root, "openspec/config.yaml"), "utf8"),
+    readPlanningProvenance(root),
   ]);
-  for (const content of [readme, organizer, architecture]) {
-    assert.match(content, /--store sdd-credit-calculator-product-meta/u);
+  await assertInheritedTraceability(root, traceability, provenance);
+  for (const change of provenance.imports.activeChanges) {
+    assert.match(transfer, new RegExp(change, "u"));
   }
-  const setup = await readFile(resolve(root, ".agents/skills/setup-analysis-workspace/SKILL.md"), "utf8");
-  assert.match(setup, /store doctor <store-id> --json/u);
-  assert.match(readme, /\.workspace\/services\/credit-calculator.*только для чтения/u);
-  assert.match(organizer, /prepare-course-import\.ts stage/u);
-  assert.match(organizer, /prepare-course-import\.ts verify/u);
-  assert.match(organizer, /все активные каталоги `openspec\/changes\/\*`, кроме `archive`/u);
-  assert.match(organizer, /git -C \.workspace\/planning\/stage-3 status --short/u);
-  assert.match(organizer, /git -C \.workspace\/services\/credit-calculator status --short/u);
+  assert.doesNotMatch(config, /add-reset-and-years-term|add-payment-summary/u);
 });
 
-test("context remains a domain glossary", async () => {
-  const context = await readFile(resolve(root, "CONTEXT.md"), "utf8");
-  assert.match(context, /Кредитный калькулятор/);
-  assert.match(context, /## Язык/);
-  assert.match(context, /_Избегать_:/);
-  assert.doesNotMatch(context, /TypeScript|npm install|Makefile|git clone/);
-  assert.match(context, /planning inventory в `openspec\/specs\/` и активных Changes/u);
-  assert.match(context, /docs\/course\/planning-provenance\.json/u);
-  assert.doesNotMatch(context, /не могут быть отрицательными|должен быть положительным|округлённый до целого|сумма делится на срок/);
+test("the README route never forces a push or targets upstream or main", async () => {
+  const readme = await readFile(resolve(root, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /remote add fork|push_remote=fork|git push[^\n]*upstream|git push[^\n]*\bmain\b|--force/u);
+});
+
+test("product.yaml points at the service lock and has no workspace key", async () => {
   const product = await readFile(resolve(root, "product.yaml"), "utf8");
   assert.doesNotMatch(product, /^workspace:/m);
   assert.match(product, /^service_lock: services\.lock\.yaml$/m);

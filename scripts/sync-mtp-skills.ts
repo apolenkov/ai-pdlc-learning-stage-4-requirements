@@ -2,9 +2,12 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "./entry.js";
+import { byCodeUnit } from "./order.js";
+import { isGitSha } from "./hashes.js";
 
 const run = promisify(execFile);
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -33,19 +36,23 @@ export type MtpLock = Readonly<{
 }>;
 
 export const assertFullSha = (value: string): void => {
-  if (!/^[0-9a-f]{40}$/u.test(value)) throw new Error("MTP_SHA must be a full 40-character lowercase Git SHA");
+  if (!isGitSha(value)) throw new Error("MTP_SHA must be a full 40-character lowercase Git SHA");
 };
 
 const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
+
+// Lock paths always use "/", whatever the platform's separator is.
+const posixRelative = (from: string, to: string): string => relative(from, to).split(sep).join("/");
 
 const listFiles = async (directory: string): Promise<string[]> => {
   const result: string[] = [];
   const visit = async (current: string): Promise<void> => {
     const entries = await readdir(current, { withFileTypes: true });
-    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+    for (const entry of entries.sort((left, right) => byCodeUnit(left.name, right.name))) {
       const path = resolve(current, entry.name);
       if (entry.isDirectory()) await visit(path);
       else if (entry.isFile()) result.push(path);
+      else throw new Error(`${posixRelative(directory, path)} is not a regular file; links and special files are not allowed in a skill`);
     }
   };
   await visit(directory);
@@ -67,7 +74,7 @@ export const buildLock = async (checkout: string, commit: string): Promise<MtpLo
   for (const skill of managedSkills) {
     const sourceDirectory = resolve(checkout, skill.upstreamPath);
     for (const sourcePath of await listFiles(sourceDirectory)) {
-      const suffix = relative(sourceDirectory, sourcePath);
+      const suffix = posixRelative(sourceDirectory, sourcePath);
       files.push({
         upstreamPath: `${skill.upstreamPath}/${suffix}`,
         localPath: `.agents/skills/${skill.name}/${suffix}`,
@@ -87,7 +94,7 @@ export const buildLock = async (checkout: string, commit: string): Promise<MtpLo
       "grill-with-docs": ["grilling", "domain-modeling"],
     },
     excludedSkills: ["to-spec"],
-    files: files.sort((left, right) => left.localPath.localeCompare(right.localPath)),
+    files: files.sort((left, right) => byCodeUnit(left.localPath, right.localPath)),
   };
 };
 
@@ -100,16 +107,16 @@ const assertLockShape = (lock: MtpLock): void => {
   if (JSON.stringify(lock.managedSkills) !== JSON.stringify(expected)) throw new Error("MTP managed skill closure differs from the repository contract");
 };
 
-export const verifyInstalledSkills = async (lock: MtpLock): Promise<void> => {
+export const verifyInstalledSkills = async (lock: MtpLock, projectRoot = root): Promise<void> => {
   assertLockShape(lock);
   for (const file of [...lock.files, { upstreamPath: lock.license.upstreamPath, localPath: lock.license.localPath, sha256: lock.license.sha256 }]) {
-    const localPath = resolve(root, file.localPath);
+    const localPath = resolve(projectRoot, file.localPath);
     const actual = sha256(await readFile(localPath));
     if (actual !== file.sha256) throw new Error(`${file.localPath} does not match MTP provenance lock`);
   }
   for (const skill of managedSkills) {
     const expectedFiles = lock.files.filter((file) => file.localPath.startsWith(`.agents/skills/${skill.name}/`)).map((file) => file.localPath).sort();
-    const actualFiles = (await listFiles(resolve(SKILLS_ROOT, skill.name))).map((file) => relative(root, file)).sort();
+    const actualFiles = (await listFiles(resolve(projectRoot, ".agents/skills", skill.name))).map((file) => posixRelative(projectRoot, file)).sort();
     if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) throw new Error(`${skill.name} contains files outside the MTP provenance lock`);
   }
 };
@@ -166,7 +173,7 @@ const sync = async (mode: "install" | "update" | "check", updateSha?: string): P
   }
 };
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (await isEntryPoint(import.meta.url)) {
   try {
     const command = process.argv[2] ?? "install";
     if (command !== "install" && command !== "update" && command !== "check") throw new Error(`unknown command: ${command}`);

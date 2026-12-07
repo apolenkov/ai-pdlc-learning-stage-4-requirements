@@ -14,7 +14,7 @@ try {
   const git = await command("git", ["--version"]);
   const node = await command("node", ["--version"]);
   const openspec = await command("openspec", ["--version"]);
-  const lock = await readLock();
+  await readLock();
   await readFile(resolve(root, "CONTEXT.md"), "utf8");
   await readFile(resolve(root, "product.yaml"), "utf8");
   console.log(`doctor: PASS (${git}; ${node}; OpenSpec ${openspec}; service lock is valid)`);

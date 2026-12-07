@@ -1,0 +1,142 @@
+name: CI
+
+# Three gates. `check` runs the local `npm run check` on every pull request and main
+# commit. `history-scan` looks for secrets in every commit, as the pre-push hook does
+# when gitleaks 8.19 or newer is installed; `check` itself runs no secret scan.
+# `example-import` repeats the organizer acceptance (docs/organizer-stage-4.md,
+# section 4) on the published example base: it clones the planning source and the
+# service at their pinned commits, so a lost or moved pin fails here first. It runs
+# twice: with the scripts the example was published with, which a learner gets, and
+# with this commit's scripts, so a script change cannot break the real import base.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # The example base pins commits in other repositories; check them weekly.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OPENSPEC_TELEMETRY: "0"
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  history-scan:
+    name: Secrets in Git history
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The release is downloaded, not installed through a third-party action, and
+      # checked against the digest published with the release.
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks at the pinned version
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan every commit
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'
+
+  example-import:
+    name: Example import base (${{ matrix.scripts }} scripts)
+    # Learner forks copy every branch; this job guards the published upstream example only.
+    if: github.repository == 'apolenkov/ai-pdlc-learning-stage-4-requirements'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scripts: [published, current]
+    env:
+      # Keep in step with the example branch named in README.md.
+      EXAMPLE_BRANCH: course/example/stage-4-import-base-openspec-230
+      STORE_ID: sdd-credit-calculator-product-meta
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.EXAMPLE_BRANCH }}
+          path: example
+          persist-credentials: false
+      - name: Put this commit's scripts on the example data
+        if: matrix.scripts == 'current'
+        working-directory: example
+        run: |
+          rm -rf scripts
+          cp -R ../scripts scripts
+          cp ../package.json ../package-lock.json .
+          git add -A scripts package.json package-lock.json
+          git -c user.name=CI -c user.email=ci@example.invalid commit --quiet --allow-empty \
+            -m "ci: this commit's scripts on the example data"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: example/package-lock.json
+      - name: Install the example base
+        working-directory: example
+        run: npm ci
+      - name: Check the example base
+        if: matrix.scripts == 'published'
+        working-directory: example
+        run: npm run check
+      - name: Bootstrap twice in an isolated Store registry
+        working-directory: example
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/openspec-xdg"
+          mkdir -p "$XDG_DATA_HOME"
+          npm exec openspec -- store register . --id "$STORE_ID" --yes --json
+          npm exec openspec -- store doctor "$STORE_ID" --json
+          npm exec openspec -- validate --all --strict --no-interactive --store "$STORE_ID"
+          npm run bootstrap
+          npm run bootstrap
+      - name: Snapshots are clean and match the pins
+        working-directory: example
+        run: |
+          for checkout in . .workspace/planning/stage-3 .workspace/services/credit-calculator; do
+            status=$(git -C "$checkout" status --porcelain=v1 --untracked-files=all)
+            if [ -n "$status" ]; then
+              printf '%s has local changes:\n%s\n' "$checkout" "$status"
+              exit 1
+            fi
+          done
+          # Read the pin with the example base's own lock reader, the one bootstrap used.
+          locked=$(node --import tsx --input-type=module -e 'import { readLock } from "./scripts/config.ts"; console.log((await readLock(process.cwd())).commit);')
+          actual=$(git -C .workspace/services/credit-calculator rev-parse HEAD)
+          echo "service pin: $locked; snapshot HEAD: $actual"
+          if [ "$locked" != "$actual" ]; then
+            echo "service snapshot does not match services.lock.yaml"
+            exit 1
+          fi
