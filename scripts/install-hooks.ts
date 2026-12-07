@@ -31,7 +31,7 @@ async function withoutInheritedRepository(environment: NodeJS.ProcessEnv): Promi
 }
 
 /**
- * Points the checkout at the project hooks in `.githooks` (the pre-push hook runs `npm run check`).
+ * Points the checkout at the project hooks in `.githooks` (the pre-push hook scans for secrets, then runs `npm run check`).
  * A hooks path the user already chose, locally or globally, is kept, and so is a directory that is not
  * itself the top of a Git work tree. The npm `prepare` step must never fail an install.
  */
@@ -49,7 +49,7 @@ export async function installHooks(projectRoot: string, inherited: NodeJS.Proces
   if (prefix !== "") return "hooks: skipped, this directory is inside another Git checkout";
   const current = await git(projectRoot, ["config", "--get", "core.hooksPath"], environment);
   if (current === hooksDirectory) return `hooks: already using ${hooksDirectory}`;
-  if (current) return `hooks: kept your hooks path ${current}; run the pre-push check by hand with npm run check`;
+  if (current) return `hooks: kept your hooks path ${current}; run the pre-push checks by hand with npm run secrets:scan and npm run check`;
   await run("git", ["-C", projectRoot, "config", "--local", "core.hooksPath", hooksDirectory], { env: environment });
   return `hooks: pre-push now runs from ${hooksDirectory}`;
 }

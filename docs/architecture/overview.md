@@ -100,9 +100,9 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
 - The imported working files are compared by Git blob ID; only the source blob
   is hashed with SHA-256.
 - `privacy:scan` matches the course host name, symbolic links and key file names
-  in the working tree. Secrets, in the working tree and in older commits, are
-  the job of the `history-scan` job in CI (gitleaks, pinned and verified by
-  digest). UTF-16 is read only with a byte order mark.
+  in the working tree. Secrets in commits are the job of gitleaks: the
+  `history-scan` job in CI (pinned and verified by digest) and, before a push,
+  the pre-push hook when gitleaks 8.19 or newer is installed. UTF-16 is read only with a byte order mark.
 - The manifest is validated by hand in `readPlanningProvenance`, with a test
   for each rejection. A schema library would shorten it at the cost of a
   dependency.
