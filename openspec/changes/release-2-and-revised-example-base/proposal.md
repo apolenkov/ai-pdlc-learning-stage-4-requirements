@@ -15,8 +15,13 @@
 Ветка строится по разделам 2–5 `docs/organizer-stage-4.md`:
 
 1. старт от тега `v2.0.0`;
-2. коммит, который меняет в самой ветке имя примера на новое. Без него README, AGENTS.md и project skill в ветке велели бы ученику сверять `IMPORT_BASE_SHA` с SHA старой ветки, и сверка всегда расходилась бы;
+2. коммит с теми же правками текста, что получит `main`: новое имя примера в README, README.en, AGENTS.md, CONTRIBUTING.md, SECURITY.md, project skill и `ci.yml`. Без него ветка велела бы ученику сверять `IMPORT_BASE_SHA` с SHA старой ветки, а SECURITY.md внутри неё описывал бы старые скрипты;
 3. коммит импорта: `openspec/specs`, активные Changes `add-payment-summary` и `add-reset-and-years-term`, `docs/course/*` — байты из старой ветки. Planning source и SHA берутся из её `planning-provenance.json`, service pin — из `services.lock.yaml` тега (тот же, что в старой ветке).
+
+## Ученики, начавшие раньше
+
+- Fork, созданный до публикации новой ветки, не содержит её: README предлагает получить ветку прямо из исходного репозитория, не пересоздавая fork.
+- Личная база, уже созданная от прежней ветки, не переделывается и не переписывается: если её `bootstrap` отклоняет origin из-за `url.insteadOf`, команду запускают с `GIT_CONFIG_GLOBAL=/dev/null`.
 
 ## Capabilities
 
