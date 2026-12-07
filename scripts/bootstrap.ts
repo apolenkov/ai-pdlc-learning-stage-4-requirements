@@ -18,7 +18,7 @@ interface StoreList {
 }
 
 type PinnedSource = Readonly<{ repository: string; commit: string; workspace: string }>;
-type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
+export type PreparedWorkspace = Readonly<{ destination: string; temporary?: string }>;
 
 const exists = async (path: string) => access(path).then(() => true).catch(() => false);
 
@@ -111,8 +111,24 @@ async function removeTemporary(workspace: PreparedWorkspace | undefined): Promis
   if (workspace?.temporary) await rm(workspace.temporary, { recursive: true, force: true });
 }
 
-async function publishPreparedWorkspace(workspace: PreparedWorkspace): Promise<void> {
-  if (workspace.temporary) await rename(workspace.temporary, workspace.destination);
+export async function publishPreparedWorkspaces(
+  workspaces: readonly PreparedWorkspace[],
+): Promise<void> {
+  const published: Array<Required<PreparedWorkspace>> = [];
+  try {
+    for (const workspace of workspaces) {
+      if (!workspace.temporary) continue;
+      await rename(workspace.temporary, workspace.destination);
+      published.push({ destination: workspace.destination, temporary: workspace.temporary });
+    }
+  } catch (error) {
+    // Two renames cannot be atomic: move what this call published back to its temporary
+    // path, so the caller removes it with the rest and the disk matches the FAIL message.
+    for (const workspace of published.reverse()) {
+      await rename(workspace.destination, workspace.temporary).catch(() => undefined);
+    }
+    throw error;
+  }
 }
 
 export async function bootstrap(
@@ -130,8 +146,7 @@ export async function bootstrap(
     planningWorkspace = await preparePinnedWorkspace(projectRoot, provenance.source, environment);
     serviceWorkspace = await preparePinnedWorkspace(projectRoot, lock, environment);
     await assertPreparedCourseContext(projectRoot, lock, planningWorkspace.temporary ?? planningWorkspace.destination, provenance, environment);
-    await publishPreparedWorkspace(planningWorkspace);
-    await publishPreparedWorkspace(serviceWorkspace);
+    await publishPreparedWorkspaces([planningWorkspace, serviceWorkspace]);
   } catch (error) {
     await Promise.all([removeTemporary(planningWorkspace), removeTemporary(serviceWorkspace)]);
     throw error;
