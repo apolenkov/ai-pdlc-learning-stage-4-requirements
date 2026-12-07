@@ -23,7 +23,10 @@ pull request in the fork, approved by the product owner; no code is written
 
 The request of these steps is a credit amount limit taken from a bank system. An
 organizer prepares the personal base. Without one, the learner starts from the
-published example branch `course/example/stage-4-import-base-openspec-230`.
+published example branch `course/example/stage-4-import-base-openspec-230-r2`.
+The earlier `course/example/stage-4-import-base-openspec-230` branch is deprecated: do not
+use it for new forks. It is kept so that the SHA of bases made from it can still
+be checked.
 
 ## What is checked
 
@@ -34,6 +37,8 @@ base against the pinned service and scans the history for secrets.
 
 How the scripts decide that a base is genuine, what they do not cover and where
 to start reading: [architecture overview](docs/architecture/overview.md).
+
+History before 2026-11-23, when this repository was created, was transferred from the author's earlier private repository.
 
 ## License and security
 
