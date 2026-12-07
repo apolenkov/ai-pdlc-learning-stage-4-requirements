@@ -8,15 +8,9 @@ import { isEntryPoint } from "./entry.js";
 const run = promisify(execFile);
 const ignoredDirectories = new Set([".git", ".workspace", "dist", "node_modules"]);
 const forbiddenFiles = [/(^|\/)\.env($|\.)/u, /(^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/u, /\.(?:key|pem|p12|pfx)$/u];
-// Each pattern is assembled from parts so that this file does not match itself.
+// Secrets are not searched here: gitleaks does that (the `history-scan` job in CI). Left is the rule
+// only this course has. The pattern is assembled from parts so that this file does not match itself.
 const sensitivePatterns = [
-  { label: "private key", pattern: new RegExp("-----" + "BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----", "u") },
-  { label: "OpenAI-style API key", pattern: new RegExp("\\b" + "sk" + "-[A-Za-z0-9_-]{20,}\\b", "u") },
-  { label: "GitHub token", pattern: new RegExp("\\b" + "gh" + "[pousr]_[A-Za-z0-9_]{20,}\\b", "u") },
-  { label: "GitHub fine-grained token", pattern: new RegExp("\\b" + "github" + "_pat_[A-Za-z0-9_]{20,}\\b", "u") },
-  { label: "GitLab token", pattern: new RegExp("\\b" + "gl" + "pat-[A-Za-z0-9_-]{20,}\\b", "u") },
-  { label: "AWS access key", pattern: new RegExp("\\b" + "AK" + "IA[0-9A-Z]{16}\\b", "u") },
-  { label: "Bearer credential", pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}/iu },
   { label: "host name under the example domain corp-example.com", pattern: new RegExp("\\b[a-z0-9.-]+\\." + "corp-example" + "\\.com\\b", "iu") },
 ];
 
@@ -58,7 +52,7 @@ function textOf(content: Buffer): string | undefined {
   return content.includes(0) ? undefined : content.toString("utf8"); // the demo GIF is binary
 }
 
-/** Returns one finding per forbidden file name or secret pattern; scans every non-binary file. */
+/** Returns one finding per forbidden file name, symbolic link or sensitive pattern; scans every non-binary file. */
 export async function scanRepository(projectRoot: string): Promise<string[]> {
   const findings: string[] = [];
   const { files, symlinks } = await collect(projectRoot);
@@ -86,7 +80,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  console.log("privacy:scan: PASS — no credential patterns, private keys, corp-example.com host names or forbidden local files found");
+  console.log("privacy:scan: PASS — no corp-example.com host names, symbolic links or forbidden local files found");
 }
 
 if (await isEntryPoint(import.meta.url)) {

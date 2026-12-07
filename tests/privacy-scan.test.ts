@@ -10,9 +10,9 @@ import { scanRepository } from "../scripts/privacy-scan.js";
 
 const run = promisify(execFile);
 
-// Secret-shaped samples are assembled at runtime, so this file itself passes the scan.
-const pemHeader = (kind: string) => ["-----BEGIN", kind, "PRIVATE", "KEY-----"].filter(Boolean).join(" ");
-const token = (prefix: string) => prefix + "x".repeat(24);
+// The sensitive host is assembled at runtime, so this file itself passes the scan.
+const host = ["build", "corp" + "-example", "com"].join(".");
+const found = "host name under the example domain corp-example.com";
 
 async function scanFixture(files: Record<string, string | Buffer>): Promise<string[]> {
   const fixture = await mkdtemp(resolve(tmpdir(), "privacy-scan-"));
@@ -27,28 +27,19 @@ async function scanFixture(files: Record<string, string | Buffer>): Promise<stri
   }
 }
 
-test("privacy scan finds every PEM private key header, not only PKCS#8", async () => {
+test("privacy scan finds the example-domain host in any text file, including files without an extension", async () => {
   const findings = await scanFixture({
-    "pkcs8.md": `${pemHeader("")}\n`,
-    "rsa.txt": `${pemHeader("RSA")}\n`,
-    "deploy/ssh.sh": `echo '${pemHeader("OPENSSH")}'\n`,
+    ".githooks/pre-push": `curl https://${host}/hook\n`,
+    "config.toml": `url = "${host}"\n`,
   });
-  assert.deepEqual(findings, ["deploy/ssh.sh: private key", "pkcs8.md: private key", "rsa.txt: private key"]);
-});
-
-test("privacy scan finds tokens in any text file, including files without an extension", async () => {
-  const findings = await scanFixture({
-    ".githooks/pre-push": `curl -H "PRIVATE-TOKEN: ${token("gl" + "pat-")}"\n`,
-    "config.toml": `token = "${token("github" + "_pat_")}"\n`,
-  });
-  assert.deepEqual(findings, [".githooks/pre-push: GitLab token", "config.toml: GitHub fine-grained token"]);
+  assert.deepEqual(findings, [`.githooks/pre-push: ${found}`, `config.toml: ${found}`]);
 });
 
 test("privacy scan ignores prose, binary files and dependency or snapshot folders", async () => {
   const findings = await scanFixture({
     "README.md": "Begin with a private key policy; never commit the key itself.\n",
-    "docs/media/demo.gif": Buffer.concat([Buffer.from([0x47, 0x49, 0x46, 0x00]), Buffer.from(token("gh" + "p_"))]),
-    "node_modules/pkg/index.js": token("gh" + "p_"),
+    "docs/media/demo.gif": Buffer.concat([Buffer.from([0x47, 0x49, 0x46, 0x00]), Buffer.from(host)]),
+    "node_modules/pkg/index.js": host,
     ".workspace/services/app/.env": "SECRET=1\n",
   });
   assert.deepEqual(findings, []);
@@ -105,7 +96,7 @@ test("privacy scan lets a link through only when Git ignores it", async () => {
 });
 
 test("privacy scan reads UTF-16 text with a byte order mark and still skips real binary data", async () => {
-  const secret = `key = ${token("gh" + "p_")}\n`;
+  const secret = `url = ${host}\n`;
   const little = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(secret, "utf16le")]);
   const big = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(secret, "utf16le").swap16()]);
   const findings = await scanFixture({
@@ -115,7 +106,7 @@ test("privacy scan reads UTF-16 text with a byte order mark and still skips real
     "notes/quiet.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("plain prose\n", "utf16le")]),
     "media/clip.bin": Buffer.concat([Buffer.from([0x00, 0x01, 0x02]), Buffer.from(secret)]),
   });
-  assert.deepEqual(findings, ["notes/big.txt: GitHub token", "notes/cut.txt: GitHub token", "notes/little.txt: GitHub token"]);
+  assert.deepEqual(findings, [`notes/big.txt: ${found}`, `notes/cut.txt: ${found}`, `notes/little.txt: ${found}`]);
 });
 
 test("privacy scan still runs when started through a symlinked path", async () => {
