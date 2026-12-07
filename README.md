@@ -1,8 +1,24 @@
 # Шаги 4–5. Метарепозиторий продукта и OpenSpec Store
 
+[![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/apolenkov/ai-pdlc-learning-stage-4-requirements)](LICENSE)
 
 Метарепозиторий продукта с OpenSpec Store: аналитик в личном fork готовит Change по запросу лимита суммы кредита. Это шаги 4–5 маршрута курса, после шага 3 «Изменение в OpenSpec»; реализация кода сюда не входит.
+
+> **For engineers.** This is the product meta repository for steps 4–5 of the
+> [AI PDLC Learning](https://apolenkov.github.io/ai-pdlc-learning/) course: an
+> analyst proposes an OpenSpec Change here, while the service code stays a
+> read-only snapshot. The TypeScript scripts in [`scripts/`](scripts) prepare a
+> learner's personal base and fail closed: every imported requirement file is
+> checked against the planning commit by Git blob ID and SHA-256; the planning
+> and service snapshots are cloned at full pinned SHAs into a staging directory
+> and moved into place only after that check; an existing OpenSpec Store
+> registration is never replaced without explicit confirmation. `npm ci && npm
+> run check` (Node 26) runs the type check, tests on throwaway Git
+> repositories, skill hashes, strict OpenSpec validation and a secret scan.
+> [CI](.github/workflows/ci.yml) also bootstraps the published example base
+> against the pinned service, with the example's own scripts and with the
+> current ones.
 
 ![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
 
