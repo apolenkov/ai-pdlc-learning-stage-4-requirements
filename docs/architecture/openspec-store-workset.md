@@ -2,12 +2,12 @@
 
 ## Накопительный контракт
 
-| Артефакт | Активный владелец на шаге 4 | Статус |
+| Артефакт | Активный владелец на шагах 4–5 | Статус |
 | --- | --- | --- |
 | Весь импортированный `openspec/specs/` | product-meta Store | фактический baseline источника; может не содержать предметной spec |
 | Каждый Change из planning manifest | product-meta Store | унаследованный активный Change, implementation tasks `- [ ]` |
 | `limit-credit-amount` | product-meta Store | новый зависимый Change, tasks `- [ ]` |
-| Код и runtime-тесты | отдельный checkout сервиса | не меняются на аналитическом шаге |
+| Код и runtime-тесты | отдельный checkout сервиса | не меняются на аналитических шагах |
 | `.workspace/services/credit-calculator` | meta, только read-only контекст | не место разработки |
 
 Ученик проходит шаги 1–3 (шаг 3 «Изменение в OpenSpec» обязателен), после чего организатор шагов 4–5 импортирует весь `openspec/specs/` и **все** активные Changes из конкретного согласованного planning SHA в Store. Active Change шага 3 входит в тот же источник. Store становится единственным активным владельцем переданных planning-артефактов.

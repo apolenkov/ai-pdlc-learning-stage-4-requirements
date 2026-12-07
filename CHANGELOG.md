@@ -12,8 +12,8 @@ Changes since 1.1.0.
 - Import of a learner's planning work into the OpenSpec Store:
   `prepare-course-import` (`stage`, `verify`) with a manifest that records the Git
   blob ID and SHA-256 of every file.
-- CI that runs `npm run check`, bootstraps the published example base against the
-  pinned service and scans the history for secrets with gitleaks.
+- CI jobs that bootstrap the published example base against the pinned service and
+  scan the history for secrets with gitleaks.
 - A pre-push hook that runs gitleaks, when installed, and `npm run check`.
 - MIT license, security policy, review guidelines, architecture overview and an
   English overview.
@@ -22,8 +22,8 @@ Changes since 1.1.0.
 
 - Node.js 26 or newer is required.
 - OpenSpec is pinned to 2.3.0.
-- `bootstrap` clones the planning and service snapshots into a staging folder and
-  moves them into place only after every check has passed.
+- `bootstrap` also prepares a planning snapshot and moves both snapshots into place
+  only after the imported course context has been checked.
 - `npm run setup` runs `doctor` and `check`.
 
 ### Removed
@@ -37,7 +37,6 @@ Changes since 1.1.0.
   with `url.insteadOf`.
 - The privacy scan reports symbolic links and reads UTF-16 files that have a byte
   order mark.
-- If the second snapshot fails, `bootstrap` rolls back the first.
 
 ## [1.1.0] - 2026-09-04
 

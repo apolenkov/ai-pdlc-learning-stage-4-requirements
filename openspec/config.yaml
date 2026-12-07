@@ -3,7 +3,7 @@ context: |
   Синтетический учебный продукт. В personal import-base этот репозиторий
   является единственным активным владельцем всего planning inventory из
   docs/course/planning-provenance.json. Planning source и отдельный service pin
-  используются только как read-only контекст. Итог R4 — согласованный Change
+  используются только как read-only контекст. Итог шагов 4–5 — согласованный Change
   limit-credit-amount без Apply и без изменения кода сервиса.
 rules:
   proposal:
