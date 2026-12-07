@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ServiceLock } from "./config.js";
+import { isGitSha } from "./hashes.js";
 
 const run = promisify(execFile);
 
@@ -14,7 +15,7 @@ export async function assertPinnedWorkspace(
   workspace: string,
   environment: NodeJS.ProcessEnv = process.env,
 ): Promise<void> {
-  if (!/^[0-9a-f]{40}$/.test(lock.commit)) {
+  if (!isGitSha(lock.commit)) {
     throw new Error(`lock commit is not a full SHA: ${lock.commit}`);
   }
 

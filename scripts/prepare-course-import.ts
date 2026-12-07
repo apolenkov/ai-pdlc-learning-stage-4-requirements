@@ -4,8 +4,9 @@ import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path
 import { promisify } from "node:util";
 import { readLock } from "./config.js";
 import { isEntryPoint } from "./entry.js";
-import { activeChangeNames, gitBlob, planningTreeFiles, sha256, type PlanningTreeFile } from "./planning-tree.js";
+import { activeChangeNames, gitBlob, keepsAllTasksPending, planningTreeFiles, sha256, type PlanningTreeFile } from "./planning-tree.js";
 import { isCredentialFreeHttpsUrl } from "./repository-url.js";
+import { isGitSha } from "./hashes.js";
 import {
   assertPreparedCourseContext,
   readPlanningProvenance,
@@ -75,7 +76,7 @@ async function inspectSource(sourceInput: string, commit: string): Promise<{
   activeChanges: string[];
   files: PlanningTreeFile[];
 }> {
-  if (!/^[0-9a-f]{40}$/u.test(commit)) {
+  if (!isGitSha(commit)) {
     throw new Error("planning commit must be a full 40-character lowercase Git SHA");
   }
   const source = await realpath(sourceInput).catch(() => {
@@ -109,7 +110,7 @@ async function inspectSource(sourceInput: string, commit: string): Promise<{
     const tasksFile = files.find(({ path }) => path === tasksPath);
     if (!tasksFile) throw new Error(`active Change ${change} is missing tasks.md`);
     const tasks = (await gitBlob(source, tasksFile.blob)).toString("utf8");
-    if (!/^- \[ \]/mu.test(tasks) || /- \[[xX]\]/u.test(tasks)) {
+    if (!keepsAllTasksPending(tasks)) {
       throw new Error(`${tasksPath} must keep all implementation tasks pending`);
     }
   }
@@ -193,27 +194,30 @@ function parseOptions(args: string[]): Record<string, string> {
   return parsed;
 }
 
-function hasExactOptions(options: Record<string, string>, expected: readonly string[]): boolean {
+/** The options when exactly the expected ones were given, typed so each is a string rather than string | undefined. */
+function exactOptions<const Name extends string>(options: Record<string, string>, expected: readonly Name[]): Record<Name, string> | undefined {
   const actual = Object.keys(options).sort();
   const wanted = [...expected].sort();
-  return actual.length === expected.length
-    && wanted.every((name, index) => actual[index] === name);
+  const exact = actual.length === expected.length && wanted.every((name, index) => actual[index] === name);
+  return exact ? (options as Record<Name, string>) : undefined;
 }
 
 async function main(): Promise<void> {
   const mode = process.argv[2];
   const options = parseOptions(process.argv.slice(3));
-  if (mode === "stage" && hasExactOptions(options, ["commit", "output", "source"])) {
+  const stage = mode === "stage" ? exactOptions(options, ["commit", "output", "source"]) : undefined;
+  if (stage) {
     const result = await stageCourseImport({
-      source: options.source,
-      commit: options.commit,
-      output: options.output,
+      source: stage.source,
+      commit: stage.commit,
+      output: stage.output,
     });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
-  if (mode === "verify" && hasExactOptions(options, ["source", "target"])) {
-    await verifyCourseImport(options.source, options.target);
+  const verify = mode === "verify" ? exactOptions(options, ["source", "target"]) : undefined;
+  if (verify) {
+    await verifyCourseImport(verify.source, verify.target);
     process.stdout.write("course import: PASS\n");
     return;
   }

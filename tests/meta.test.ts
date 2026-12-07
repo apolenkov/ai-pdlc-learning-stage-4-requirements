@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { storeId } from "../scripts/bootstrap.js";
 import { readLock } from "../scripts/config.js";
 import { assertInheritedTraceability, readPlanningProvenance } from "../scripts/course-context.js";
 
@@ -16,7 +17,7 @@ const hasPlanningManifest = async (): Promise<boolean> => access(planningManifes
 test("Store checks do not require or execute the service", async () => {
   const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
   assert.equal(pkg.scripts.setup, "npm run doctor && npm run check");
-  assert.equal(pkg.scripts.check, "npm run typecheck && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
+  assert.equal(pkg.scripts.check, "npm run typecheck && npm run lint && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan");
   for (const script of ["start", "acceptance:http", "validate:structure", "contract:check"]) {
     assert.equal(pkg.scripts[script], undefined);
   }
@@ -64,7 +65,7 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
     readFile(resolve(root, "services.lock.yaml"), "utf8"),
   ]);
   assert.match(store, /^version:\s*1$/m);
-  assert.match(store, /^id:\s*sdd-credit-calculator-product-meta$/m);
+  assert.match(store, new RegExp(`^id:\\s*${storeId}$`, "m"));
   assert.match(store, /remote:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-requirements\.git/);
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
 });

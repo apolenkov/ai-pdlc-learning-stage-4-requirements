@@ -10,8 +10,11 @@ import {
 } from "./course-context.js";
 import { assertPinnedWorkspace } from "./workspace.js";
 
+// The Store this checkout must be registered under. The id is a fixed expectation, not read from the file it
+// is compared with; tests/meta.test.ts checks that .openspec-store/store.yaml declares the same id.
+export const storeId = "sdd-credit-calculator-product-meta";
+
 const run = promisify(execFile);
-const storeId = "sdd-credit-calculator-product-meta";
 
 interface StoreList {
   stores?: Array<{ id?: string; root?: string }>;
@@ -60,13 +63,14 @@ export async function assertExpectedStoreRegistration(
   }
 
   const registered = parsed.stores?.find((store) => store.id === storeId);
-  if (!registered?.root) {
+  const registeredPath = registered?.root;
+  if (!registeredPath) {
     throw new Error(`Store ${storeId} is not registered; ask the organizer to prepare it instead of registering it from the analyst workflow`);
   }
 
   const [expectedRoot, registeredRoot] = await Promise.all([
     realpath(projectRoot),
-    realpath(registered.root).catch(() => resolve(registered.root!)),
+    realpath(registeredPath).catch(() => resolve(registeredPath)),
   ]);
   if (registeredRoot !== expectedRoot) {
     throw new Error(`Store ${storeId} points to ${registeredRoot}, expected ${expectedRoot}; do not replace the other registration automatically`);

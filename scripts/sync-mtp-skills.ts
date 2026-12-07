@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { isEntryPoint } from "./entry.js";
 import { byCodeUnit } from "./order.js";
+import { isGitSha } from "./hashes.js";
 
 const run = promisify(execFile);
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -35,7 +36,7 @@ export type MtpLock = Readonly<{
 }>;
 
 export const assertFullSha = (value: string): void => {
-  if (!/^[0-9a-f]{40}$/u.test(value)) throw new Error("MTP_SHA must be a full 40-character lowercase Git SHA");
+  if (!isGitSha(value)) throw new Error("MTP_SHA must be a full 40-character lowercase Git SHA");
 };
 
 const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
