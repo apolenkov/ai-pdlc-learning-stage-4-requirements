@@ -124,7 +124,7 @@ Planning SHA и service SHA фиксируют независимые роли: 
    git rev-parse FETCH_HEAD
    ```
 
-   Если fetch отвечает, что такой ветки нет, в вашем fork только `main` или fork создан до публикации этой ветки. Пересоздавать его не нужно: получите ветку прямо из исходного репозитория (`git fetch https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base-openspec-230-r2`) и переходите к сверке. Не подставляйте `main`.
+   Если fetch отвечает, что такой ветки нет, в вашем fork только `main` или fork создан до публикации этой ветки. Пересоздавать его не нужно: получите ветку прямо из исходного репозитория (`git fetch https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements.git refs/heads/course/example/stage-4-import-base-openspec-230-r2`) и снова выполните `git rev-parse FETCH_HEAD`: этот SHA сверяйте на шаге 4. Ветка окажется в вашем локальном клоне, в fork вы опубликуете уже личную базу. Не подставляйте `main`.
 4. Сверьте SHA с исходным репозиторием курса, а не со своим fork: копия ветки в fork могла устареть.
 
    ```bash
