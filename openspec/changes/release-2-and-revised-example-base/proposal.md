@@ -16,6 +16,7 @@
 
 1. старт от тега `v2.0.0`;
 2. коммит с теми же правками текста, что получит `main`: новое имя примера в README, README.en, AGENTS.md, CONTRIBUTING.md, SECURITY.md, project skill и `ci.yml`. Без него ветка велела бы ученику сверять `IMPORT_BASE_SHA` с SHA старой ветки, а SECURITY.md внутри неё описывал бы старые скрипты;
+Этот же коммит убирает из ветки каталог настоящего Change: он о выпуске репозитория и не должен лежать у ученика рядом с активными Changes примера;
 3. коммит импорта: `openspec/specs`, активные Changes `add-payment-summary` и `add-reset-and-years-term`, `docs/course/*` — байты из старой ветки. Planning source и SHA берутся из её `planning-provenance.json`, service pin — из `services.lock.yaml` тега (тот же, что в старой ветке).
 
 ## Ученики, начавшие раньше
