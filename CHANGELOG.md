@@ -5,7 +5,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Changes since 1.1.0.
+## [2.0.0] - 2026-12-08
 
 ### Added
 
@@ -46,6 +46,7 @@ Changes since 1.1.0.
 
 - First tagged version.
 
-[Unreleased]: https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/compare/v1.1.0...main
+[Unreleased]: https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/compare/v2.0.0...main
+[2.0.0]: https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/releases/tag/v1.0.0
