@@ -18,7 +18,8 @@
 > repositories, skill hashes, strict OpenSpec validation and a secret scan.
 > [CI](.github/workflows/ci.yml) also bootstraps the published example base
 > against the pinned service, with the example's own scripts and with the
-> current ones.
+> current ones. [The architecture overview](docs/architecture/overview.md)
+> covers the chain of trust, the design decisions and the known limits.
 
 ![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
 

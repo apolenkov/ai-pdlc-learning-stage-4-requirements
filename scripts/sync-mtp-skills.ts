@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { isEntryPoint } from "./entry.js";
@@ -40,6 +40,9 @@ export const assertFullSha = (value: string): void => {
 
 const sha256 = (content: Buffer): string => createHash("sha256").update(content).digest("hex");
 
+// Lock paths always use "/", whatever the platform's separator is.
+const posixRelative = (from: string, to: string): string => relative(from, to).split(sep).join("/");
+
 const listFiles = async (directory: string): Promise<string[]> => {
   const result: string[] = [];
   const visit = async (current: string): Promise<void> => {
@@ -48,6 +51,7 @@ const listFiles = async (directory: string): Promise<string[]> => {
       const path = resolve(current, entry.name);
       if (entry.isDirectory()) await visit(path);
       else if (entry.isFile()) result.push(path);
+      else throw new Error(`${posixRelative(directory, path)} is not a regular file; links and special files are not allowed in a skill`);
     }
   };
   await visit(directory);
@@ -69,7 +73,7 @@ export const buildLock = async (checkout: string, commit: string): Promise<MtpLo
   for (const skill of managedSkills) {
     const sourceDirectory = resolve(checkout, skill.upstreamPath);
     for (const sourcePath of await listFiles(sourceDirectory)) {
-      const suffix = relative(sourceDirectory, sourcePath);
+      const suffix = posixRelative(sourceDirectory, sourcePath);
       files.push({
         upstreamPath: `${skill.upstreamPath}/${suffix}`,
         localPath: `.agents/skills/${skill.name}/${suffix}`,
@@ -102,16 +106,16 @@ const assertLockShape = (lock: MtpLock): void => {
   if (JSON.stringify(lock.managedSkills) !== JSON.stringify(expected)) throw new Error("MTP managed skill closure differs from the repository contract");
 };
 
-export const verifyInstalledSkills = async (lock: MtpLock): Promise<void> => {
+export const verifyInstalledSkills = async (lock: MtpLock, projectRoot = root): Promise<void> => {
   assertLockShape(lock);
   for (const file of [...lock.files, { upstreamPath: lock.license.upstreamPath, localPath: lock.license.localPath, sha256: lock.license.sha256 }]) {
-    const localPath = resolve(root, file.localPath);
+    const localPath = resolve(projectRoot, file.localPath);
     const actual = sha256(await readFile(localPath));
     if (actual !== file.sha256) throw new Error(`${file.localPath} does not match MTP provenance lock`);
   }
   for (const skill of managedSkills) {
     const expectedFiles = lock.files.filter((file) => file.localPath.startsWith(`.agents/skills/${skill.name}/`)).map((file) => file.localPath).sort();
-    const actualFiles = (await listFiles(resolve(SKILLS_ROOT, skill.name))).map((file) => relative(root, file)).sort();
+    const actualFiles = (await listFiles(resolve(projectRoot, ".agents/skills", skill.name))).map((file) => posixRelative(projectRoot, file)).sort();
     if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) throw new Error(`${skill.name} contains files outside the MTP provenance lock`);
   }
 };
