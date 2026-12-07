@@ -38,6 +38,8 @@ base against the pinned service and scans the history for secrets.
 How the scripts decide that a base is genuine, what they do not cover and where
 to start reading: [architecture overview](docs/architecture/overview.md).
 
+History before 2026-11-23, when this repository was created, was transferred from the author's earlier private repository.
+
 ## License and security
 
 [MIT](LICENSE). Changes by version: [CHANGELOG.md](CHANGELOG.md). To report a

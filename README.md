@@ -405,3 +405,5 @@ test "$remote_head" = "$local_head"
 Хук [`.githooks/pre-push`](.githooks/pre-push), который подключает `npm ci`, запускает перед push `npm run check`: типы, линт, тесты, файлы навыков, проверку OpenSpec и проверку приватности; при установленном gitleaks 8.19 или новее еще ищет секреты. С 2026-12-02 ([#5](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/pull/5)) в [REVIEW.md](REVIEW.md) записаны правила ревью: ревьюер в свежем контексте, отдельно от автора. С 2026-12-06 ([#12](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/pull/12)) изменение, написанное моделью, перед слиянием проверяет модель другого семейства.
 
 Требования записаны как [OpenSpec Changes](openspec/changes/); завершенные лежат в [`archive/`](openspec/changes/archive/). Граница материалов описана в [решении курса](https://github.com/apolenkov/ai-pdlc-learning/blob/main/docs/decisions/2026-10-10-open-learning-public-boundary.md): учебный материал публикуется открыто, командные материалы живут в закрытом репозитории.
+
+История до 2026-11-23, когда создан этот репозиторий, перенесена из прежнего закрытого репозитория автора.

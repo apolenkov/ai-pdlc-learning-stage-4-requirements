@@ -5,6 +5,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Learners without an organizer now start from
+  `course/example/stage-4-import-base-openspec-230-r2`: the same example data
+  with the 2.0.0 scripts, so `bootstrap` accepts a correct checkout on a machine
+  that rewrites GitHub URLs with `url.insteadOf`. The earlier branch is
+  deprecated and kept unchanged for checking the SHA of existing bases.
+- README says where the history before 2026-11-23 comes from.
+
 ## [2.0.0] - 2026-12-08
 
 ### Added
