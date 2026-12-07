@@ -1,13 +1,13 @@
-# Как связаны ступени 3, Store и реализация
+# Как связаны шаг 3, Store и реализация
 
 ## Накопительный контракт
 
-| Артефакт | Активный владелец на ступени 4 | Статус |
+| Артефакт | Активный владелец на шаге 4 | Статус |
 | --- | --- | --- |
 | Весь импортированный `openspec/specs/` | product-meta Store | фактический baseline источника; может не содержать предметной spec |
 | Каждый Change из planning manifest | product-meta Store | унаследованный активный Change, implementation tasks `- [ ]` |
 | `limit-credit-amount` | product-meta Store | новый зависимый Change, tasks `- [ ]` |
-| Код и runtime-тесты | отдельный checkout сервиса | не меняются в аналитической ступени |
+| Код и runtime-тесты | отдельный checkout сервиса | не меняются на аналитическом шаге |
 | `.workspace/services/credit-calculator` | meta, только read-only контекст | не место разработки |
 
 Ученик проходит шаги 1–3 (шаг 3 «Изменение в OpenSpec» обязателен), после чего организатор шагов 4–5 импортирует весь `openspec/specs/` и **все** активные Changes из конкретного согласованного planning SHA в Store. Active Change шага 3 входит в тот же источник. Store становится единственным активным владельцем переданных planning-артефактов.
@@ -75,12 +75,12 @@ checkout и только тогда создаёт личную ветку. В �
 3. `npm exec openspec -- list --json` без `--store` подтверждает `root.source: declared`, нужную папку product-meta и фактический набор Changes;
 4. код и тесты меняются только в сервисном checkout; tasks — только в Store.
 
-Общая `main` R3 остаётся repo-local и не меняется. Уже существующие личные пары и service pins не заменяются автоматически. Нельзя поддерживать Store и местные папки как два редактируемых контракта или использовать `.workspace` для реализации. Перед работой агенту явно разрешают доступ к обоим root и задают границы правок; указатель Store сам этих прав не даёт.
+Общая `main` репозитория шага 3 остаётся repo-local и не меняется. Уже существующие личные пары и service pins не заменяются автоматически. Нельзя поддерживать Store и местные папки как два редактируемых контракта или использовать `.workspace` для реализации. Перед работой агенту явно разрешают доступ к обоим root и задают границы правок; указатель Store сам этих прав не даёт.
 
 ## Порядок реализации
 
 После отдельного разрешения разработчик определяет порядок реализации по явным зависимостям всех импортированных Changes и `limit-credit-amount`. Для каждого Change сначала читаются `status` и `instructions apply`, после проверки отмечаются только реально выполненные tasks.
 
-Полные команды и сообщения находятся в [`docs/developer-handoff.md` сервиса R4](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/blob/main/docs/developer-handoff.md). Commit, push, merge, обновление `services.lock.yaml` и архивирование Changes не выполняются Store или Workset автоматически.
+Полные команды и сообщения находятся в [`docs/developer-handoff.md` репозитория кода](https://github.com/apolenkov/ai-pdlc-learning-stage-4-code/blob/main/docs/developer-handoff.md). Commit, push, merge, обновление `services.lock.yaml` и архивирование Changes не выполняются Store или Workset автоматически.
 
 Workset остаётся необязательным списком папок; он не клонирует Git и не объединяет артефакты разных Changes.

@@ -20,6 +20,8 @@
 > against the pinned service, with the example's own scripts and with the
 > current ones. [The architecture overview](docs/architecture/overview.md)
 > covers the chain of trust, the design decisions and the known limits.
+>
+> English overview: [README.en.md](README.en.md).
 
 ![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
 
@@ -64,8 +66,8 @@ pin, но не создаёт в нём ветку разработки и не 
 
 Planning SHA и service SHA фиксируют независимые роли: происхождение требований и
 версию кода для чтения. Репозитории и SHA могут совпасть, но service pin выбирают
-и проверяют отдельно, а не копируют из planning provenance. Код сервиса на этой
-ступени не меняется, Apply не запускается, задачи реализации остаются `- [ ]`.
+и проверяют отдельно, а не копируют из planning provenance. Код сервиса на этом
+шаге не меняется, Apply не запускается, задачи реализации остаются `- [ ]`.
 
 ## Два честных входа
 
