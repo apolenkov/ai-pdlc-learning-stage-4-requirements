@@ -50,7 +50,11 @@ async function ignoredByGit(projectRoot: string, path: string): Promise<boolean>
 /** Text of a file, or undefined for binary data. UTF-16 with a byte order mark is decoded: it holds zero bytes. */
 function textOf(content: Buffer): string | undefined {
   if (content[0] === 0xff && content[1] === 0xfe) return content.subarray(2).toString("utf16le");
-  if (content[0] === 0xfe && content[1] === 0xff) return Buffer.from(content.subarray(2)).swap16().toString("utf16le");
+  if (content[0] === 0xfe && content[1] === 0xff) {
+    // swap16 needs whole 16-bit units: a truncated file keeps its last byte out instead of crashing the scan.
+    const body = content.subarray(2);
+    return Buffer.from(body.subarray(0, body.length - (body.length % 2))).swap16().toString("utf16le");
+  }
   return content.includes(0) ? undefined : content.toString("utf8"); // the demo GIF is binary
 }
 

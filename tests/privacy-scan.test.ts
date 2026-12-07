@@ -111,10 +111,11 @@ test("privacy scan reads UTF-16 text with a byte order mark and still skips real
   const findings = await scanFixture({
     "notes/little.txt": little,
     "notes/big.txt": big,
+    "notes/cut.txt": Buffer.concat([big, Buffer.from([0x00])]),
     "notes/quiet.txt": Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("plain prose\n", "utf16le")]),
     "media/clip.bin": Buffer.concat([Buffer.from([0x00, 0x01, 0x02]), Buffer.from(secret)]),
   });
-  assert.deepEqual(findings, ["notes/big.txt: GitHub token", "notes/little.txt: GitHub token"]);
+  assert.deepEqual(findings, ["notes/big.txt: GitHub token", "notes/cut.txt: GitHub token", "notes/little.txt: GitHub token"]);
 });
 
 test("privacy scan still runs when started through a symlinked path", async () => {
