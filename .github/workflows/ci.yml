@@ -79,7 +79,7 @@ jobs:
         scripts: [published, current]
     env:
       # Keep in step with the example branch named in README.md.
-      EXAMPLE_BRANCH: course/example/stage-4-import-base-openspec-230
+      EXAMPLE_BRANCH: course/example/stage-4-import-base-openspec-230-r2
       STORE_ID: sdd-credit-calculator-product-meta
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
