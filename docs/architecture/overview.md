@@ -87,9 +87,10 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   [`fork-fallback.test.ts`](../../tests/fork-fallback.test.ts) with the machine's
   Git config switched off: a right SHA, a wrong SHA and a branch that already
   exists.
-- **Route text is pinned on purpose.** The learner and the agent follow README
-  and `AGENTS.md` literally, so tests fix their commands, paths, branch names
-  and stop conditions. The policy and its cost are in
+- **Part of the route text is pinned.** The learner and the agent follow README
+  and `AGENTS.md` literally. Tests fix key phrases of `AGENTS.md`, commands of
+  the setup skill and a few blocks and rules of README and the organizer guide.
+  Branch names and most README commands are left to review. The full list is in
   [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Known limits
