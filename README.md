@@ -23,7 +23,7 @@
 >
 > English overview: [README.en.md](README.en.md).
 
-![Импортированные требования и проверка правила о лимите кредита в OpenSpec](docs/media/demo.gif)
+![Импортированные требования и проверка правила о лимите кредита в OpenSpec](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/releases/download/c1338-demo-2026-12-10/ai-pdlc-learning-stage-4-requirements-demo.gif)
 
 | | |
 | --- | --- |
