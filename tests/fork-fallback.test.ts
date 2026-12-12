@@ -18,10 +18,10 @@ async function git(cwd: string, ...args: string[]): Promise<string> {
   return stdout.trim();
 }
 
-async function readmeFallbackBlock(): Promise<string> {
-  const readme = await readFile(resolve(root, "README.md"), "utf8");
+async function setupFallbackBlock(): Promise<string> {
+  const readme = await readFile(resolve(root, "docs/workspace-setup.md"), "utf8");
   const block = readme.match(/```bash\n(set -eu\ngit clone --no-checkout <FORK_REPOSITORY_URL>[\s\S]*?test "\$remote_head" = "<IMPORT_BASE_SHA>")\n```/u)?.[1];
-  assert.ok(block, "README keeps the fork fallback as one executable block");
+  assert.ok(block, "Setup guide keeps the fork fallback as one executable block");
   return block;
 }
 
@@ -55,7 +55,7 @@ async function createRepositories(fixture: string): Promise<{ upstream: string; 
 }
 
 async function runFallback(fixture: string, values: { fork: string; upstream: string; sha: string }) {
-  const block = (await readmeFallbackBlock())
+  const block = (await setupFallbackBlock())
     .replaceAll("<FORK_REPOSITORY_URL>", `'${values.fork}'`)
     .replaceAll("<META_REPOSITORY_URL>", `'${values.upstream}'`)
     .replaceAll("<LOGIN>", login)
@@ -72,7 +72,7 @@ async function runFallback(fixture: string, values: { fork: string; upstream: st
 
 const forkBranch = (fork: string) => git(fork, "for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`);
 
-test("README fork fallback publishes the organizer base at the verified SHA", async () => {
+test("Setup guide fork fallback publishes the organizer base at the verified SHA", async () => {
   const fixture = await mkdtemp(resolve(tmpdir(), "fork-fallback-"));
   try {
     const { upstream, fork, base } = await createRepositories(fixture);
@@ -85,7 +85,7 @@ test("README fork fallback publishes the organizer base at the verified SHA", as
   }
 });
 
-test("README fork fallback stops on a different SHA and pushes nothing", async () => {
+test("Setup guide fork fallback stops on a different SHA and pushes nothing", async () => {
   const fixture = await mkdtemp(resolve(tmpdir(), "fork-fallback-"));
   try {
     const { upstream, fork, other } = await createRepositories(fixture);
@@ -96,7 +96,7 @@ test("README fork fallback stops on a different SHA and pushes nothing", async (
   }
 });
 
-test("README fork fallback stops when the fork already has the base branch", async () => {
+test("Setup guide fork fallback stops when the fork already has the base branch", async () => {
   const fixture = await mkdtemp(resolve(tmpdir(), "fork-fallback-"));
   try {
     const { upstream, fork, base, other } = await createRepositories(fixture);
