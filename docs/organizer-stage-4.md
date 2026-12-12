@@ -193,7 +193,7 @@ only**, в GitLab fork копирует все ветки сам. Затем о�
 открывает папку в VS Code и вызывает project skill `setup-analysis-workspace`
 из чата агента Kilo; навыки OpenSpec лежат в универсальном `.agents/skills`
 и читаются Kilo автоматически. Если
-ветка не скопировалась, ученик использует только fail-closed fallback из README;
+ветка не скопировалась, ученик использует только fail-closed fallback из [инструкции по подготовке](workspace-setup.md);
 не предлагайте создавать ветку от `main`, перезаписывать fork или писать в
 upstream.
 

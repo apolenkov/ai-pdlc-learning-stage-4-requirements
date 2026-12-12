@@ -83,14 +83,17 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   comparison (`ls-tree`, `cat-file blob`, and `hash-object` on the imported
   files) use the process environment.
 - **Tests use real Git.** Fixtures are throwaway repositories. The fork fallback
-  in the README is extracted and executed by
+  in `docs/workspace-setup.md` is extracted and executed by
   [`fork-fallback.test.ts`](../../tests/fork-fallback.test.ts) with the machine's
   Git config switched off: a right SHA, a wrong SHA and a branch that already
   exists.
 - **Part of the route text is pinned.** The learner and the agent follow README
   and `AGENTS.md` literally. Tests fix key phrases of `AGENTS.md`, commands of
-  the setup skill and a few blocks and rules of README and the organizer guide.
-  Branch names and most README commands are left to review. The full list is in
+  the setup skill and parts of the organizer guide. Across README,
+  `docs/workspace-setup.md` and `docs/planning-workflow.md`, tests require at
+  least one `git push` and reject forced pushes, pushes to upstream or main,
+  and personal home paths. CI checks the example branch in README. Most
+  commands and branch names still need review. The full list is in
   [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
 ## Known limits

@@ -17,7 +17,7 @@ requirements и пункт 2, затем остановитесь. Skill не р
 Получите `git rev-parse --show-toplevel`, ветку, полный HEAD и
 `git status --porcelain=v1 --untracked-files=all`. Покажите полный путь именно
 `<git-root>/.agents/skills/setup-analysis-workspace/SKILL.md` и его base directory;
-не используйте одноимённый глобальный skill. Прочитайте `AGENTS.md`, `README.md`,
+не используйте одноимённый глобальный skill. Прочитайте `AGENTS.md`, `README.md`, `docs/workspace-setup.md`,
 `package.json`, `CONTEXT.md`, `product.yaml`, `.openspec-store/store.yaml`,
 `openspec/config.yaml`, `services.lock.yaml` и `docs/course/planning-provenance.json`.
 Проверьте опубликованную base-ветку и `IMPORT_BASE_SHA` по данным организатора. При
@@ -25,7 +25,7 @@ requirements и пункт 2, затем остановитесь. Skill не р
 удаления или коммита.
 
 Без организатора данные организатора не требуйте: ученик собирает договор по
-README, подраздел «Самостоятельно, без организатора». Base-ветка — личная
+[инструкции для самостоятельной работы](../../../docs/workspace-setup.md#самостоятельно-без-организатора). Base-ветка — личная
 `course/<LOGIN>/stage-4-import-base` в fork, HEAD равен `IMPORT_BASE_SHA`.
 `IMPORT_BASE_SHA` сверьте с `course/example/stage-4-import-base-openspec-230-r2` исходного
 репозитория курса, не fork:

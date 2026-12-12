@@ -70,10 +70,15 @@ test("OpenSpec Store identity is committed and points to this meta repository", 
   assert.match(lock, /repository:\s*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-4-code\.git/u);
 });
 
-test("Store setup has no custom wrapper and the README names no personal home path", async () => {
+async function readRoute() {
+  const files = ["README.md", "docs/workspace-setup.md", "docs/planning-workflow.md"];
+  return (await Promise.all(files.map((file) => readFile(resolve(root, file), "utf8")))).join("\n");
+}
+
+test("Store setup has no custom wrapper and the learner route names no personal home path", async () => {
   const [packageJson, readme] = await Promise.all([
     readFile(resolve(root, "package.json"), "utf8"),
-    readFile(resolve(root, "README.md"), "utf8"),
+    readRoute(),
   ]);
   await assert.rejects(access(resolve(root, "scripts/store.ts")));
   assert.doesNotMatch(packageJson, /store:ensure/u);
@@ -146,8 +151,9 @@ test("the template carries the transfer templates, a prepared context its inheri
   assert.doesNotMatch(config, /add-reset-and-years-term|add-payment-summary/u);
 });
 
-test("the README route never forces a push or targets upstream or main", async () => {
-  const readme = await readFile(resolve(root, "README.md"), "utf8");
+test("the learner route never forces a push or targets upstream or main", async () => {
+  const readme = await readRoute();
+  assert.match(readme, /^\s*git push\s+/mu);
   assert.doesNotMatch(readme, /remote add fork|push_remote=fork|git push[^\n]*upstream|git push[^\n]*\bmain\b|--force/u);
 });
 
