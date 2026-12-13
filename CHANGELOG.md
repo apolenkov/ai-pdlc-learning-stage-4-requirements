@@ -16,6 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0] - 2026-12-08
 
+Tagged commit: `8f30f911ad7d8ef5c75e8ae71e82a1d205847395`.
+
 ### Added
 
 - Import of a learner's planning work into the OpenSpec Store:
@@ -49,9 +51,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.1.0] - 2026-09-04
 
+Tagged commit: `b325ced94ae342eb277de53484c90445d0bbeb72`.
+
 - Reproducible setup of the analysis workspace.
 
 ## [1.0.0] - 2026-09-01
+
+Tagged commit: `564d66e7117b8b83e76f9ce42b558a8af8079c69`.
 
 - First tagged version.
 
