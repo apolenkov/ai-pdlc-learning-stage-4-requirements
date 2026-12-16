@@ -1,6 +1,5 @@
 # Шаги 4–5. Метарепозиторий продукта и OpenSpec Store
 
-[![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-4-requirements/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/apolenkov/ai-pdlc-learning-stage-4-requirements)](LICENSE)
 
 Метарепозиторий продукта с OpenSpec Store: аналитик в личном fork готовит Change по запросу лимита суммы кредита. Это шаги 4–5 маршрута курса, после шага 3 «Изменение в OpenSpec»; реализация кода сюда не входит.
@@ -18,7 +17,8 @@
 > (ESLint, ls-lint and the folder file counter), Prettier formatting check,
 > dependency layers, unused code, duplicates, tests, pinned MTP skills,
 > `openspec validate --strict` and the privacy scan (host names, forbidden
-> files); secrets are searched by gitleaks in CI and, if installed, in pre-push.
+> files); secrets are searched by gitleaks in CI on manual dispatch and, if
+> installed, in pre-push.
 > [CI](.github/workflows/ci.yml) also bootstraps the published example base
 > against the pinned service, with the example's own scripts and with the
 > current ones. [The architecture overview](docs/architecture/overview.md)

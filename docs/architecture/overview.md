@@ -92,7 +92,8 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   the setup skill and parts of the organizer guide. Across README,
   `docs/workspace-setup.md` and `docs/planning-workflow.md`, tests require at
   least one `git push` and reject forced pushes, pushes to upstream or main,
-  and personal home paths. CI checks the example branch in README. Most
+  and personal home paths. The manually dispatched CI checks the example
+  branch in README. Most
   commands and branch names still need review. The full list is in
   [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
 
@@ -104,8 +105,8 @@ registration, a dirty snapshot or a moved pin is reported and left as it is.
   is hashed with SHA-256.
 - `privacy:scan` matches the course host name, symbolic links and key file names
   in the working tree. Secrets in commits are the job of gitleaks: the
-  `history-scan` job in CI (pinned and verified by digest) and, before a push,
-  the pre-push hook when gitleaks 8.19 or newer is installed. UTF-16 is read only with a byte order mark.
+  `history-scan` job in manual CI (pinned and verified by digest) and, before
+  a push, the pre-push hook when gitleaks 8.19 or newer is installed. UTF-16 is read only with a byte order mark.
 - The manifest is validated by hand in `readPlanningProvenance`, with a test
   for each rejection. A schema library would shorten it at the cost of a
   dependency.

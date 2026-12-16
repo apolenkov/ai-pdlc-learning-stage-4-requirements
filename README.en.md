@@ -33,8 +33,8 @@ be checked.
 `npm ci && npm run check` (Node.js 26) runs, in order: type checks (`tsc`), lint
 (ESLint, ls-lint and the folder file counter), Prettier formatting check,
 dependency layers, unused code, duplicates, tests, pinned MTP skills,
-`openspec validate --strict` and a privacy scan. [CI](.github/workflows/ci.yml) also bootstraps the published example
-base against the pinned service and scans the history for secrets.
+`openspec validate --strict` and a privacy scan. [CI](.github/workflows/ci.yml) on manual dispatch (`gh workflow run ci.yml`)
+also bootstraps the published example base against the pinned service and scans the history for secrets.
 
 How the scripts decide that a base is genuine, what they do not cover and where
 to start reading: [architecture overview](docs/architecture/overview.md).
