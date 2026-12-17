@@ -6,7 +6,6 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 const root = resolve(import.meta.dirname, "../..");
-const skip = process.platform === "win32" && "the stubs are POSIX shell scripts";
 
 // Runs the real hook with stand-ins for npm and gitleaks, so no real check or scan starts.
 interface Machine {
@@ -40,7 +39,11 @@ async function push({ gitleaks, scanFails = false }: Machine) {
   }
 }
 
-test("pre-push scans for secrets first and stops when the scan fails", { skip }, async () => {
+test("pre-push scans for secrets first and stops when the scan fails", async (t) => {
+  if (process.platform === "win32") {
+    t.skip("the stubs are POSIX shell scripts");
+    return;
+  }
   const clean = await push({ gitleaks: "current" });
   assert.equal(clean.status, 0, clean.stderr);
   assert.match(clean.stdout, /^npm run secrets:scan\nnpm run check\n$/u);
@@ -51,7 +54,11 @@ test("pre-push scans for secrets first and stops when the scan fails", { skip },
 });
 
 (["none", "old"] as const).forEach((gitleaks) => {
-  test(`pre-push says so and goes on with ${gitleaks} gitleaks`, { skip }, async () => {
+  test(`pre-push says so and goes on with ${gitleaks} gitleaks`, async (t) => {
+    if (process.platform === "win32") {
+      t.skip("the stubs are POSIX shell scripts");
+      return;
+    }
     const result = await push({ gitleaks });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "npm run check\n");

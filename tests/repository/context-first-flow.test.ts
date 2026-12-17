@@ -14,11 +14,12 @@ test("context-first contract keeps MTP before OpenSpec and Apply separate", asyn
     "OpenSpec Propose",
     "Apply запускается отдельно",
   ];
-  sequence.reduce((previous, marker) => {
+  const lastPosition = sequence.reduce((previous, marker) => {
     const position = agents.indexOf(marker);
     assert.ok(position > previous, `${marker} must appear in canonical flow order`);
     return position;
   }, -1);
+  assert.ok(lastPosition >= 0, "the canonical flow must be present in AGENTS.md");
   assert.match(agents, /MTP `to-spec` не используется/u);
 });
 

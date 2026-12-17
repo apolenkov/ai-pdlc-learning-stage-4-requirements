@@ -1,0 +1,6 @@
+apolenkov
+mtp
+nosystem
+openspec
+pdlc
+xdg

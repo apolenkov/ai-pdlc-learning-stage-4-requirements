@@ -1,6 +1,8 @@
 import type { PlanningProvenance } from "./planning-provenance.js";
 import { requireFile } from "./planning-provenance.js";
 
+const TRACEABILITY_COLUMN_COUNT = 7;
+
 type TraceabilityRow = Readonly<{
   requirement: string;
   source: string;
@@ -19,7 +21,11 @@ function traceabilityRows(content: string): TraceabilityRow[] {
     if (!line.startsWith("|") || !line.endsWith("|")) return [];
     const cells = line.slice(1, -1).split("|").map(plainCell);
     const [requirement = "", source = "", owner = "", state = "", task = ""] = cells;
-    if (cells.length < 7 || requirement === "Требование / сценарий" || /^-+$/u.test(requirement)) {
+    if (
+      cells.length < TRACEABILITY_COLUMN_COUNT ||
+      requirement === "Требование / сценарий" ||
+      /^-+$/u.test(requirement)
+    ) {
       return [];
     }
     return [{ requirement, source, owner, state, task }];

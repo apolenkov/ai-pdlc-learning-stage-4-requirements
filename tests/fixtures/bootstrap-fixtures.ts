@@ -17,9 +17,12 @@ export const planningWorkspace = ".workspace/planning/stage-3";
 export const serviceWorkspace = ".workspace/services/credit-calculator";
 export const storeId = "sdd-credit-calculator-product-meta";
 const importedChanges = ["add-payment-summary", "add-reset-and-years-term"] as const;
+const OPENSPEC_CHANGES = "openspec/changes";
+const OPENSPEC_SPECS = "openspec/specs";
+const OPENSPEC_SPECS_GITKEEP = "openspec/specs/.gitkeep";
 
 async function writeChange(repository: string, name: string, checked = false): Promise<void> {
-  const root = resolve(repository, "openspec/changes", name);
+  const root = resolve(repository, OPENSPEC_CHANGES, name);
   await mkdir(resolve(root, "specs/credit-calculator"), { recursive: true });
   await writeFile(resolve(root, ".openspec.yaml"), "schema: spec-driven\ncreated: 2026-09-06\n");
   await writeFile(resolve(root, "proposal.md"), `## Why\n\nPlanning-only fixture for ${name}.\n`);
@@ -53,9 +56,9 @@ export async function createPlanningFixture(
   const work = resolve(parent, "planning-work");
   const bare = resolve(parent, "planning.git");
   await run("git", ["init", "--quiet", work]);
-  await mkdir(resolve(work, "openspec/specs"), { recursive: true });
+  await mkdir(resolve(work, OPENSPEC_SPECS), { recursive: true });
   await mkdir(resolve(work, "openspec/changes/archive"), { recursive: true });
-  await writeFile(resolve(work, "openspec/specs/.gitkeep"), "");
+  await writeFile(resolve(work, OPENSPEC_SPECS_GITKEEP), "");
   await writeFile(resolve(work, "openspec/changes/archive/.gitkeep"), "");
   await writeFile(resolve(work, "openspec/config.yaml"), "schema: spec-driven\n");
   await forEachSequential(importedChanges, (change) => writeChange(work, change));
@@ -110,7 +113,7 @@ async function planningFiles(repository: string, commit: string): Promise<Planni
     "-z",
     commit,
     "--",
-    "openspec/specs",
+    OPENSPEC_SPECS,
     ...importedChanges.map((name) => `openspec/changes/${name}`),
   ]);
   const entries = stdout.split("\0").filter(Boolean);
@@ -124,7 +127,7 @@ async function planningFiles(repository: string, commit: string): Promise<Planni
 async function createMetaLayout(meta: string): Promise<void> {
   await mkdir(resolve(meta, ".openspec-store"), { recursive: true });
   await mkdir(resolve(meta, "openspec/changes/archive"), { recursive: true });
-  await mkdir(resolve(meta, "openspec/specs"), { recursive: true });
+  await mkdir(resolve(meta, OPENSPEC_SPECS), { recursive: true });
   await mkdir(resolve(meta, "docs/course"), { recursive: true });
   await writeFile(resolve(meta, ".gitignore"), ".workspace/\n");
   await writeFile(
@@ -137,16 +140,13 @@ async function createMetaLayout(meta: string): Promise<void> {
 }
 
 async function copyPlanningChanges(meta: string, planningWork: string): Promise<void> {
-  await cp(
-    resolve(planningWork, "openspec/specs/.gitkeep"),
-    resolve(meta, "openspec/specs/.gitkeep"),
-  );
+  await cp(resolve(planningWork, OPENSPEC_SPECS_GITKEEP), resolve(meta, OPENSPEC_SPECS_GITKEEP));
   await importedChanges.reduce<Promise<void>>(
     (previous, change) =>
       previous.then(() =>
         cp(
-          resolve(planningWork, "openspec/changes", change),
-          resolve(meta, "openspec/changes", change),
+          resolve(planningWork, OPENSPEC_CHANGES, change),
+          resolve(meta, OPENSPEC_CHANGES, change),
           { recursive: true },
         ),
       ),
@@ -164,7 +164,7 @@ async function writeMetaProvenance(meta: string, options: MetaFixtureOptions): P
       workspace: planningWorkspace,
     },
     imports: {
-      mainSpecsRoot: "openspec/specs",
+      mainSpecsRoot: OPENSPEC_SPECS,
       activeChanges: [...importedChanges],
     },
     files: await planningFiles(options.planning.work, options.planning.commit),

@@ -134,6 +134,7 @@ async function fetchPinnedCommit(
   } catch (error) {
     throw new Error(
       `pinned source commit is unavailable: ${source.commit}; ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
 }

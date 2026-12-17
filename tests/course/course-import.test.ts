@@ -188,7 +188,7 @@ test("verify allows independently selected planning and service roles to use the
       serviceSha: planning.commit,
     });
     await mapImportedMainRequirement(target, planning.commit);
-    await verifyCourseImport(planning.source, target);
+    await assert.doesNotReject(verifyCourseImport(planning.source, target));
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }

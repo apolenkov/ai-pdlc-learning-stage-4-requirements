@@ -52,7 +52,7 @@ test("Store checks do not require or execute the service", async () => {
   assert.equal(scripts.setup, "npm run doctor && npm run check");
   assert.equal(
     scripts.check,
-    "npm run typecheck && npm run lint && npm run format:check && npm run layers && npm run unused && npm run copies && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
+    "npm run typecheck && npm run lint && npm run format:check && npm run spell && npm run layers && npm run unused && npm run copies && npm test && npm run skills:check && npm run openspec:validate && npm run privacy:scan",
   );
   ["start", "acceptance:http", "validate:structure", "contract:check"].forEach((script) => {
     assert.equal(scripts[script], undefined);

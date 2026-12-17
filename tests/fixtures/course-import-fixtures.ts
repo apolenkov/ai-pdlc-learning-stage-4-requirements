@@ -16,7 +16,10 @@ import { commitAll, forEachSequential } from "./git-fixtures.js";
 export const run = promisify(execFile);
 const projectRoot = resolve(import.meta.dirname, "../..");
 const planningUrl = "https://example.invalid/learner-planning.git";
-const serviceCommit = "1".repeat(40);
+const FULL_SHA_LENGTH = 40;
+const serviceCommit = "1".repeat(FULL_SHA_LENGTH);
+const REQUIREMENTS_TRACEABILITY_PATH = "docs/course/requirements-traceability.md";
+const PLANNING_PROVENANCE_PATH = "docs/course/planning-provenance.json";
 
 interface PlanningSource {
   source: string;
@@ -94,7 +97,7 @@ async function writeStageTraceability(
   options: MetaFromStageOptions,
 ): Promise<void> {
   await writeFile(
-    resolve(target, "docs/course/requirements-traceability.md"),
+    resolve(target, REQUIREMENTS_TRACEABILITY_PATH),
     [
       "| Требование / сценарий | Источник: repo + SHA + путь | Владеющий артефакт Store | Состояние до R4 | Незавершённая task | Проверка результата | Решение / review |",
       "| --- | --- | --- | --- | --- | --- | --- |",
@@ -131,8 +134,8 @@ export async function createMetaFromStage(
   await mkdir(resolve(target, "docs/course"), { recursive: true });
   await cp(resolve(options.staged, "openspec"), resolve(target, "openspec"), { recursive: true });
   await cp(
-    resolve(options.staged, "docs/course/planning-provenance.json"),
-    resolve(target, "docs/course/planning-provenance.json"),
+    resolve(options.staged, PLANNING_PROVENANCE_PATH),
+    resolve(target, PLANNING_PROVENANCE_PATH),
   );
   await writeStageTransfer(target, options);
   await writeStageTraceability(target, options);
@@ -144,7 +147,7 @@ export async function createMetaFromStage(
 
 async function readManifest(output: string): Promise<PlanningProvenance> {
   return JSON.parse(
-    await readFile(resolve(output, "docs/course/planning-provenance.json"), "utf8"),
+    await readFile(resolve(output, PLANNING_PROVENANCE_PATH), "utf8"),
   ) as PlanningProvenance;
 }
 
@@ -346,7 +349,7 @@ export async function verifyExtendedTraceability(
 ): Promise<void> {
   const extended = resolve(fixture, "meta-new-r4-row");
   await run("git", ["clone", "--quiet", seed, extended]);
-  const traceabilityPath = resolve(extended, "docs/course/requirements-traceability.md");
+  const traceabilityPath = resolve(extended, REQUIREMENTS_TRACEABILITY_PATH);
   const traceability = await readFile(traceabilityPath, "utf8");
   await writeFile(
     traceabilityPath,
@@ -381,7 +384,7 @@ export const verificationCases: readonly VerificationCase[] = [
   {
     name: "lost-inherited-row",
     mutate: async (target: string): Promise<void> => {
-      const path = resolve(target, "docs/course/requirements-traceability.md");
+      const path = resolve(target, REQUIREMENTS_TRACEABILITY_PATH);
       const content = await readFile(path, "utf8");
       await writeFile(
         path,
@@ -396,7 +399,7 @@ export const verificationCases: readonly VerificationCase[] = [
   {
     name: "changed-inherited-status",
     mutate: async (target: string): Promise<void> => {
-      const path = resolve(target, "docs/course/requirements-traceability.md");
+      const path = resolve(target, REQUIREMENTS_TRACEABILITY_PATH);
       const content = await readFile(path, "utf8");
       await writeFile(path, content.replace("| pending implementation |", "| baseline |"));
     },
@@ -448,7 +451,7 @@ export async function mapImportedMainRequirement(
   planningCommit: string,
 ): Promise<void> {
   const mainSpecPath = "openspec/specs/credit-calculator/spec.md";
-  const traceabilityPath = resolve(target, "docs/course/requirements-traceability.md");
+  const traceabilityPath = resolve(target, REQUIREMENTS_TRACEABILITY_PATH);
   const traceability = await readFile(traceabilityPath, "utf8");
   await writeFile(
     traceabilityPath,

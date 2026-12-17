@@ -24,6 +24,9 @@ import {
 const run = promisify(execFile);
 const mainSpecsRoot = "openspec/specs" as const;
 const planningWorkspace = ".workspace/planning/stage-3" as const;
+const OPTIONS_START_INDEX = 3;
+// 10 MiB keeps the Git output of one course import command in memory.
+const MAX_GIT_OUTPUT_BYTES = 10_485_760;
 
 export type StageCourseImportOptions = Readonly<{
   source: string;
@@ -54,7 +57,9 @@ const exists = async (path: string): Promise<boolean> =>
     .catch(() => false);
 
 async function gitText(repository: string, args: string[]): Promise<string> {
-  const { stdout } = await run("git", ["-C", repository, ...args], { maxBuffer: 10 * 1024 * 1024 });
+  const { stdout } = await run("git", ["-C", repository, ...args], {
+    maxBuffer: MAX_GIT_OUTPUT_BYTES,
+  });
   return stdout.trim();
 }
 
@@ -312,7 +317,7 @@ function exactOptions<const Name extends string>(
 
 async function main(): Promise<void> {
   const mode = process.argv[2];
-  const options = parseOptions(process.argv.slice(3));
+  const options = parseOptions(process.argv.slice(OPTIONS_START_INDEX));
   const stage =
     mode === "stage" ? exactOptions(options, ["commit", "output", "source"]) : undefined;
   if (stage) {

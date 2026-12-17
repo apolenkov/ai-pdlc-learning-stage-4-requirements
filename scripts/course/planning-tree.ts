@@ -5,7 +5,8 @@ import { promisify } from "node:util";
 import { byCodeUnit } from "../order.js";
 
 const run = promisify(execFile);
-const maxBuffer = 10 * 1024 * 1024;
+// 10 MiB keeps the Git output of a planning tree in memory.
+const maxBuffer = 10_485_760;
 
 export type PlanningTreeFile = Readonly<{ path: string; blob: string }>;
 

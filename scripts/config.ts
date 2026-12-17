@@ -26,6 +26,7 @@ function parseLockDocument(text: string): unknown {
   } catch (error) {
     throw new Error(
       `services.lock.yaml: invalid YAML: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
 }

@@ -105,9 +105,11 @@ test("buildLock refuses an upstream skill that contains a link", async () => {
 });
 
 test("verifyInstalledSkills accepts exactly what the lock lists", async () => {
-  await withInstalledSkills(async (project, lock) => {
-    await verifyInstalledSkills(lock, project);
-  });
+  await assert.doesNotReject(
+    withInstalledSkills(async (project, lock) => {
+      await verifyInstalledSkills(lock, project);
+    }),
+  );
 });
 
 test("verifyInstalledSkills rejects a changed skill file and a changed license", async () => {
