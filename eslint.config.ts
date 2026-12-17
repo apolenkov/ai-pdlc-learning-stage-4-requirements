@@ -12,6 +12,29 @@ import tseslint from "typescript-eslint";
 const LATIN_IDENTIFIER = "^[A-Za-z_$][A-Za-z0-9_$]*$";
 const MAX_COMPLEXITY = 5;
 const MAX_PARAMS = 3;
+// Tests that silently do not run: skip, only or todo as a modifier or an option, and a skip without a reason.
+const runner = "/^(test|it|describe|suite)$/";
+const testModifier = "/^(only|skip|todo)$/";
+const silentTests = [
+  {
+    selector: `CallExpression[callee.type='MemberExpression'][callee.object.name=${runner}]:matches([callee.property.name=${testModifier}], [callee.property.value=${testModifier}])`,
+    message: "Do not use skip, only or todo on a test; call t.skip(reason) under a real condition.",
+  },
+  {
+    selector: `CallExpression:matches([callee.name=${runner}], [callee.property.name=${runner}]) > ObjectExpression > Property:matches([key.name=${testModifier}], [key.value=${testModifier}]):not([value.value=false])`,
+    message: "Do not pass skip, only or todo options to a test.",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='skip']:not([arguments.0.type='Literal'][arguments.0.value=/\\S/])",
+    message: "Give skip a non-empty reason.",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='skip']:matches(:not(IfStatement *), IfStatement[test.type='Literal'] *)",
+    message: "Skip a test only under a real condition.",
+  },
+];
 const namedExport = { selector: "ExportDefaultDeclaration", message: "Use a named export." };
 const namedColor = {
   selector:
@@ -222,7 +245,7 @@ export default defineConfig(
       "sonarjs/async-test-assertions": "error",
       "sonarjs/no-incompatible-assertion-types": "error",
       "sonarjs/hooks-before-test-cases": "error",
-      "no-restricted-syntax": ["error", namedExport, namedColor],
+      "no-restricted-syntax": ["error", namedExport, namedColor, ...silentTests],
     },
   },
   {
