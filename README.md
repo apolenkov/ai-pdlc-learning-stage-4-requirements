@@ -1,3 +1,11 @@
+> **Архив: репозиторий перенесён.** Комплект «Шаги 4–5. Требования продукта (Store)» теперь — папка [`stages/stage-4-requirements`](https://github.com/apolenkov/ai-pdlc-learning-site/tree/main/stages/stage-4-requirements) репозитория курса [ai-pdlc-learning-site](https://github.com/apolenkov/ai-pdlc-learning-site). Здесь правки больше не принимаются.
+>
+> История сохранена целиком: коммиты в новом репозитории те же, с теми же хэшами, поэтому адреса вида `…/tree/<хэш>` и команды из гайдов работают. Как получить комплект отдельным репозиторием (GitHub или GitLab), не делая fork всего репозитория курса, — в [инструкции](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#получите-комплект-отдельным-репозиторием).
+>
+> Здесь остаются учебные базы шагов 4–5, ветки `course/example/stage-4-import-base*` (три ветки), теги и релизы `v1.0.0`…`v2.0.0`. Не удаляйте репозиторий: гайд шага 5 называет `IMPORT_BASE_SHA` из этих веток. Как взять ветки в свою выгрузку — [в инструкции](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#ветки-примера).
+>
+> **Archived: this repository moved.** The kit "Steps 4–5. Product requirements (Store)" is now the folder [`stages/stage-4-requirements`](https://github.com/apolenkov/ai-pdlc-learning-site/tree/main/stages/stage-4-requirements) of the course repository [ai-pdlc-learning-site](https://github.com/apolenkov/ai-pdlc-learning-site). Changes are no longer accepted here. The history is kept as it was: the commits in the new repository are the same, with the same hashes. To use the kit as a repository of its own without forking the whole course repository, see the [instructions](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#получите-комплект-отдельным-репозиторием). The learning bases of steps 4–5, the branches `course/example/stage-4-import-base*` (three of them), and the tags and releases `v1.0.0`…`v2.0.0` stay here. Do not delete this repository: the guide of step 5 names `IMPORT_BASE_SHA` from these branches. How to fetch them into your copy: [instructions](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#ветки-примера).
+
 # Шаги 4–5. Метарепозиторий продукта и OpenSpec Store
 
 [![License: MIT](https://img.shields.io/github/license/apolenkov/ai-pdlc-learning-stage-4-requirements)](LICENSE)
