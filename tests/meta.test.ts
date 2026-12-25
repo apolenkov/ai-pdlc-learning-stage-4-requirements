@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { storeId } from "../scripts/bootstrap.js";
 import { readLock } from "../scripts/config.js";
-import { assertInheritedTraceability, readPlanningProvenance } from "../scripts/course-context.js";
+import { assertInheritedTraceability, readPlanningProvenance, requireInheritedFile } from "../scripts/course-context.js";
 
 const root = resolve(import.meta.dirname, "..");
 const planningManifest = resolve(root, "docs/course/planning-provenance.json");
@@ -50,7 +50,9 @@ test("prepared personal context separates planning provenance from the service p
   assert.equal(provenance.source.workspace, ".workspace/planning/stage-3");
   assert.ok(provenance.imports.activeChanges.length >= 1);
   assert.deepEqual(provenance.imports.activeChanges, [...provenance.imports.activeChanges].sort());
-  for (const file of provenance.files) await access(resolve(root, file.path));
+  for (const file of provenance.files) {
+    await requireInheritedFile(root, file.path, provenance.imports.activeChanges);
+  }
   for (const change of provenance.imports.activeChanges) {
     assert.ok(
       provenance.files.some(({ path }) => path === `openspec/changes/${change}/tasks.md`),
@@ -163,3 +165,62 @@ test("generated and local artifacts stay outside Git", async () => {
     assert.match(gitignore, new RegExp(`^${entry.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
   }
 });
+
+const inheritedPath = "openspec/changes/add-first/specs/credit-calculator/spec.md";
+
+async function withInheritedTree(run: (project: string) => Promise<void>): Promise<void> {
+  const project = await mkdtemp(resolve(tmpdir(), "inherited-"));
+  try {
+    await run(project);
+  } finally {
+    await rm(project, { recursive: true, force: true });
+  }
+}
+
+test("requireInheritedFile reads an active inherited file in place", () =>
+  withInheritedTree(async (project) => {
+    await mkdir(dirname(resolve(project, inheritedPath)), { recursive: true });
+    await writeFile(resolve(project, inheritedPath), "active copy");
+    const text = await requireInheritedFile(project, inheritedPath, ["add-first", "add-second"]);
+    assert.equal(text, "active copy");
+  }));
+
+test("requireInheritedFile follows a file that openspec archive moved", () =>
+  withInheritedTree(async (project) => {
+    const rest = "specs/credit-calculator/spec.md";
+    await mkdir(
+      resolve(project, "openspec/changes/archive/2026-12-01-add-first/specs/credit-calculator"),
+      {
+        recursive: true,
+      },
+    );
+    await mkdir(
+      resolve(project, "openspec/changes/archive/2026-12-20-add-first/specs/credit-calculator"),
+      {
+        recursive: true,
+      },
+    );
+    await writeFile(
+      resolve(project, "openspec/changes/archive/2026-12-01-add-first", rest),
+      "older archive",
+    );
+    await writeFile(
+      resolve(project, "openspec/changes/archive/2026-12-20-add-first", rest),
+      "newest archive",
+    );
+    const text = await requireInheritedFile(project, inheritedPath, ["add-first"]);
+    assert.equal(text, "newest archive");
+  }));
+
+test("requireInheritedFile stays fail-closed when the file is nowhere", () =>
+  withInheritedTree(async (project) => {
+    await mkdir(resolve(project, "openspec/changes/archive"), { recursive: true });
+    await assert.rejects(
+      requireInheritedFile(project, inheritedPath, ["add-first", "add-second"]),
+      /prepared course context is missing openspec\/changes\/add-first\/specs/u,
+    );
+    await assert.rejects(
+      requireInheritedFile(project, "openspec/changes/add-second/tasks.md", ["add-second"]),
+      /prepared course context is missing openspec\/changes\/add-second\/tasks\.md/u,
+    );
+  }));
