@@ -47,7 +47,7 @@
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-sonarjs": "4.2.3",
     "jiti": "2.7.0",
-    "jscpd": "5.4.3",
+    "jscpd": "5.4.4",
     "knip": "6.56.0",
     "prettier": "3.10.3",
     "tsx": "^4.23.15",
