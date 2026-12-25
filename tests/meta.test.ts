@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { storeId } from "../scripts/bootstrap.js";
 import { readLock } from "../scripts/config.js";
+import type { PlanningProvenance } from "../scripts/course-context.js";
 import { assertInheritedTraceability, readPlanningProvenance, requireInheritedFile } from "../scripts/course-context.js";
 
 const root = resolve(import.meta.dirname, "..");
@@ -223,4 +224,64 @@ test("requireInheritedFile stays fail-closed when the file is nowhere", () =>
       requireInheritedFile(project, "openspec/changes/add-second/tasks.md", ["add-second"]),
       /prepared course context is missing openspec\/changes\/add-second\/tasks\.md/u,
     );
+  }));
+
+test("requireInheritedFile never reads an archive while the active Change folder exists", () =>
+  withInheritedTree(async (project) => {
+    const rest = "specs/credit-calculator/spec.md";
+    await mkdir(resolve(project, "openspec/changes/add-first"), { recursive: true });
+    await mkdir(resolve(project, "openspec/changes/archive/2026-12-01-add-first/specs/credit-calculator"), { recursive: true });
+    await writeFile(resolve(project, "openspec/changes/archive/2026-12-01-add-first", rest), "archived copy");
+    await assert.rejects(
+      requireInheritedFile(project, inheritedPath, ["add-first"]),
+      /prepared course context is missing openspec\/changes\/add-first\/specs/u,
+    );
+  }));
+
+test("requireInheritedFile never falls back to an older archive when the newest lacks the file", () =>
+  withInheritedTree(async (project) => {
+    const rest = "specs/credit-calculator/spec.md";
+    await mkdir(resolve(project, "openspec/changes/archive/2026-12-01-add-first/specs/credit-calculator"), { recursive: true });
+    await mkdir(resolve(project, "openspec/changes/archive/2026-12-20-add-first"), { recursive: true });
+    await writeFile(resolve(project, "openspec/changes/archive/2026-12-01-add-first", rest), "older archive");
+    await assert.rejects(
+      requireInheritedFile(project, inheritedPath, ["add-first"]),
+      /prepared course context is missing openspec\/changes\/add-first\/specs/u,
+    );
+  }));
+
+const archivedDeltaPath = "openspec/changes/add-first/specs/credit-calculator/spec.md";
+
+test("assertInheritedTraceability passes after openspec archive moved the delta and merged the main spec", () =>
+  withInheritedTree(async (project) => {
+    const archivedSpec = "openspec/changes/archive/2026-12-25-add-first/specs/credit-calculator/spec.md";
+    await mkdir(dirname(resolve(project, archivedSpec)), { recursive: true });
+    await writeFile(
+      resolve(project, archivedSpec),
+      "## ADDED Requirements\n\n### Requirement: Monthly payment\n\nText.\n\n### Requirement: Term in months\n\nText.\n",
+    );
+    // `openspec archive` also merges the delta into a main spec the manifest never listed;
+    // traceability walks only manifest paths, so that merged copy is deliberately not checked.
+    await mkdir(resolve(project, "openspec/specs/credit-calculator"), { recursive: true });
+    await writeFile(
+      resolve(project, "openspec/specs/credit-calculator/spec.md"),
+      "## Purpose\n\n### Requirement: Monthly payment\n\n### Requirement: Term in months\n\n### Requirement: Requirement added later\n",
+    );
+    const repository = "https://source.example/repo.git";
+    const commit = "0".repeat(40);
+    const row = (requirement: string): string =>
+      `| \`${requirement}\` | \`${repository}@${commit}:${archivedDeltaPath}\` | \`${archivedDeltaPath}\` | \`pending implementation\` | \`openspec/changes/add-first/tasks.md\`: 1.1 | scenarios | \`pending\` |`;
+    const traceability = [
+      "| Требование / сценарий | Источник | Владеющий артефакт Store | Состояние до R4 | Незавершённая task | Проверка результата | Решение / review |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      row("Monthly payment"),
+      row("Term in months"),
+    ].join("\n");
+    const provenance: PlanningProvenance = {
+      schemaVersion: 1,
+      source: { repository, commit, workspace: ".workspace/planning/stage-3" },
+      imports: { mainSpecsRoot: "openspec/specs", activeChanges: ["add-first"] },
+      files: [{ path: archivedDeltaPath, blob: "1".repeat(40), sha256: "2".repeat(64) }],
+    };
+    await assertInheritedTraceability(project, traceability, provenance);
   }));
