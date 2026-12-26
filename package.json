@@ -37,7 +37,7 @@
     "@eslint/js": "10.0.1",
     "@fission-ai/openspec": "2.3.0",
     "@ls-lint/ls-lint": "2.3.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "cspell": "10.7.0",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
